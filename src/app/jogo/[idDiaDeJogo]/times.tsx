@@ -19,6 +19,7 @@ import {
   Tela,
 } from '@/componentes';
 import { descreverData } from '@/dominio/agenda';
+import { nomesCurtos } from '@/dominio/compartilhar';
 import { guardarAvisos, lerAvisos } from '@/dominio/avisosSorteio';
 import { useDadosDaTela } from '@/hooks/useDadosDaTela';
 import { tentar } from '@/hooks/tentar';
@@ -75,7 +76,12 @@ export default function TimesSorteados() {
             carregando={sorteando}
             style={styles.flex}
           />
-          <Botao titulo="Compartilhar" icone="compartilhar" desativado style={styles.flex} />
+          <Botao
+            titulo="Compartilhar"
+            icone="compartilhar"
+            style={styles.flex}
+            onPress={() => router.push({ pathname: '/jogo/[idDiaDeJogo]/compartilhar', params: { idDiaDeJogo } })}
+          />
         </View>
       }
     >
@@ -180,7 +186,7 @@ function CardTime({ time, onEditar, onMover, onSortearOrdem }: CardTimeProps) {
         <View style={styles.ordemGol}>
           <Text style={texto.rotulo}>Ordem no gol</Text>
           <Text style={texto.corpo}>
-            {nomesCurtos(time.ordemGoleiro)
+            {nomesCurtos(time.ordemGoleiro.map((j) => j.nome))
               .map((nome, i) => `${i + 1}. ${nome}`)
               .join(' → ')}
           </Text>
@@ -216,16 +222,6 @@ function ListaJogadores({ jogadores, onMover }: { jogadores: JogadorEscalado[]; 
   );
 }
 
-/**
- * Primeiro nome de cada jogador; se dois no mesmo time têm o mesmo primeiro nome
- * ("Joao Paulo" e "Joao Victor"), usa o nome inteiro para dar para diferenciar.
- */
-function nomesCurtos(jogadores: JogadorEscalado[]): string[] {
-  const primeiro = (nome: string) => nome.split(' ')[0];
-  const contagem = new Map<string, number>();
-  for (const j of jogadores) contagem.set(primeiro(j.nome), (contagem.get(primeiro(j.nome)) ?? 0) + 1);
-  return jogadores.map((j) => ((contagem.get(primeiro(j.nome)) ?? 0) > 1 ? j.nome : primeiro(j.nome)));
-}
 
 const styles = StyleSheet.create({
   conteudo: { gap: espaco.lg },
