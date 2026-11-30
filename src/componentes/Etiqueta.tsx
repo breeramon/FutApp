@@ -38,7 +38,8 @@ export function EtiquetaPosicao({ posicao }: { posicao: Posicao }) {
 }
 
 const styles = StyleSheet.create({
-  base: { borderRadius: raio.sm, paddingVertical: 3, paddingHorizontal: 8, alignSelf: 'flex-start' },
+  // alignSelf 'center': fica no meio da altura da linha onde está (antes ficava colada no topo).
+  base: { borderRadius: raio.sm, paddingVertical: 3, paddingHorizontal: 8, alignSelf: 'center' },
   posicao: { width: 40, paddingHorizontal: 0, alignItems: 'center', backgroundColor: cores.superficie },
   textoLongo: { fontSize: 12, fontWeight: '600', letterSpacing: 0 },
 });

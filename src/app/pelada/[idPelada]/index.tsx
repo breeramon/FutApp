@@ -1,18 +1,44 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { obterDiaEmAberto } from '@/banco/repositorios/diasDeJogo';
 import { obterPelada } from '@/banco/repositorios/peladas';
-import { Aviso, Botao, BotaoIcone, Cabecalho, Carregando, Chip, EstadoVazio, ItemLista, Tela } from '@/componentes';
-import { descreverAgenda } from '@/dominio/agenda';
+import { listarRestricoes } from '@/banco/repositorios/restricoes';
+import { obterResultado } from '@/banco/repositorios/sorteios';
+import {
+  Aviso,
+  BolaCor,
+  Botao,
+  BotaoIcone,
+  Cabecalho,
+  Card,
+  Carregando,
+  Chip,
+  EstadoVazio,
+  ItemLista,
+  Tela,
+  TituloSecao,
+} from '@/componentes';
+import { descreverAgenda, descreverData } from '@/dominio/agenda';
 import { useDadosDaTela } from '@/hooks/useDadosDaTela';
-import { espaco, texto } from '@/tema/tema';
+import { cores, espaco, texto } from '@/tema/tema';
 
-/** Tela da pelada (tela 2 dos mockups): resumo, ação principal e atalhos. */
+/** Tela da pelada (tela 2 dos mockups): resumo, dia de jogo e atalhos. */
 export default function TelaPelada() {
   const { idPelada } = useLocalSearchParams<{ idPelada: string }>();
-  const { dados: pelada } = useDadosDaTela(`pelada-${idPelada}`, (db) => obterPelada(db, idPelada));
+  const { dados } = useDadosDaTela(`pelada-${idPelada}`, async (db) => {
+    const pelada = await obterPelada(db, idPelada);
+    if (!pelada) return { pelada: null } as const;
+    const diaEmAberto = await obterDiaEmAberto(db, idPelada);
+    return {
+      pelada,
+      diaEmAberto,
+      times: diaEmAberto && diaEmAberto.status !== 'presenca' ? (await obterResultado(db, diaEmAberto.idDiaDeJogo))?.times : undefined,
+      totalRestricoes: (await listarRestricoes(db, idPelada)).length,
+    };
+  });
 
-  if (pelada === undefined) {
+  if (!dados) {
     return (
       <Tela>
         <Carregando />
@@ -20,7 +46,7 @@ export default function TelaPelada() {
     );
   }
 
-  if (pelada === null) {
+  if (!dados.pelada) {
     return (
       <Tela>
         <Cabecalho titulo="Pelada" onVoltar={() => router.back()} />
@@ -29,10 +55,17 @@ export default function TelaPelada() {
     );
   }
 
-  const irPara = (tela: 'editar' | 'jogadores') =>
+  const { pelada, diaEmAberto, times, totalRestricoes } = dados;
+  const irPara = (tela: 'editar' | 'jogadores' | 'novo-jogo' | 'restricoes') =>
     router.push({ pathname: `/pelada/[idPelada]/${tela}`, params: { idPelada } });
+  const continuar = () => {
+    if (!diaEmAberto) return;
+    const idDiaDeJogo = diaEmAberto.idDiaDeJogo;
+    if (diaEmAberto.status === 'presenca') router.push({ pathname: '/jogo/[idDiaDeJogo]/presenca', params: { idDiaDeJogo } });
+    else router.push({ pathname: '/jogo/[idDiaDeJogo]/times', params: { idDiaDeJogo } });
+  };
   const agenda = descreverAgenda(pelada.diaSemana, pelada.horario);
-  const vagas = pelada.jogadoresPorTime * 2;
+  const semJogadores = pelada.totalJogadores < 2;
 
   return (
     <Tela>
@@ -49,24 +82,60 @@ export default function TelaPelada() {
         {agenda ? <Chip icone="calendario" rotulo={agenda} /> : null}
       </View>
 
+      {diaEmAberto ? (
+        <View style={styles.secao}>
+          <TituloSecao titulo="Dia de jogo em andamento" />
+          <Card style={styles.card}>
+            <View style={styles.linhaCard}>
+              <Text style={texto.rotulo}>{descreverData(diaEmAberto.data, new Date())}</Text>
+              <Text style={texto.apoio}>
+                {diaEmAberto.nomeModalidade} · {diaEmAberto.totalPresentes} presentes
+              </Text>
+            </View>
+            {times && times.length > 0 ? (
+              <View style={styles.times}>
+                {times.map((t) => (
+                  <View key={t.idTime} style={styles.time}>
+                    <BolaCor cor={t.cor} />
+                    <Text style={styles.nomeTime} numberOfLines={1}>
+                      {t.nome}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            ) : (
+              <Text style={texto.apoio}>Marcando a presença.</Text>
+            )}
+            <Botao
+              titulo={diaEmAberto.status === 'presenca' ? 'Continuar presença' : 'Ver times'}
+              onPress={continuar}
+              compacto
+            />
+          </Card>
+        </View>
+      ) : null}
+
       <View style={styles.acao}>
-        <Botao titulo="Novo dia de jogo" icone="adicionar" desativado />
-        <Text style={[texto.apoio, styles.centro]}>O dia de jogo e o sorteio chegam na próxima etapa.</Text>
+        <Botao
+          titulo="Novo dia de jogo"
+          icone="adicionar"
+          variante={diaEmAberto ? 'secundario' : 'primario'}
+          desativado={semJogadores}
+          onPress={() => irPara('novo-jogo')}
+        />
       </View>
 
-      {pelada.totalJogadores < vagas ? (
-        <Aviso
-          mensagem={
-            pelada.totalJogadores === 0
-              ? 'Comece cadastrando os jogadores da pelada. Você só precisa fazer isso uma vez.'
-              : `Para ${pelada.nomeModalidade.toLowerCase()} com 2 times são ${vagas} jogadores. Cadastre a turma toda para o sorteio ficar completo.`
-          }
-        />
+      {semJogadores ? (
+        <Aviso mensagem="Comece cadastrando os jogadores da pelada. Você só precisa fazer isso uma vez." />
       ) : null}
 
       <View style={styles.lista}>
         <ItemLista titulo="Jogadores" detalhe={String(pelada.totalJogadores)} onPress={() => irPara('jogadores')} />
-        <ItemLista titulo="Restrições" detalhe="Em breve" />
+        <ItemLista
+          titulo="Restrições"
+          detalhe={totalRestricoes === 0 ? 'Nenhuma' : totalRestricoes === 1 ? '1 regra' : `${totalRestricoes} regras`}
+          onPress={() => irPara('restricoes')}
+        />
         <ItemLista titulo="Histórico" detalhe="Em breve" />
       </View>
     </Tela>
@@ -75,7 +144,12 @@ export default function TelaPelada() {
 
 const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: espaco.sm },
-  acao: { gap: espaco.sm, marginVertical: espaco.xxl },
-  centro: { textAlign: 'center' },
-  lista: { marginTop: espaco.lg },
+  secao: { marginTop: espaco.xxl },
+  card: { gap: espaco.md },
+  linhaCard: { gap: 2 },
+  times: { flexDirection: 'row', flexWrap: 'wrap', gap: espaco.sm },
+  time: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6, paddingHorizontal: 10, borderRadius: 10, backgroundColor: cores.superficie, maxWidth: '48%' },
+  nomeTime: { fontSize: 13, fontWeight: '500', flexShrink: 1 },
+  acao: { marginVertical: espaco.xxl },
+  lista: { marginTop: espaco.sm },
 });

@@ -3,7 +3,11 @@ import { SQLiteProvider } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
 
 import { migrarBanco } from '@/banco/migracoes';
+import { instalarMonitorDeErros, registrarErro } from '@/diagnostico/erros';
 import { cores } from '@/tema/tema';
+
+// Liga a captura de erros antes de qualquer tela abrir (ver src/diagnostico/erros.ts).
+instalarMonitorDeErros();
 
 /**
  * Layout raiz: envolve o app inteiro com o banco de dados.
@@ -12,7 +16,15 @@ import { cores } from '@/tema/tema';
  */
 export default function RootLayout() {
   return (
-    <SQLiteProvider databaseName="pelada.db" onInit={migrarBanco}>
+    <SQLiteProvider
+      databaseName="pelada.db"
+      onInit={migrarBanco}
+      onError={(erro) => {
+        // Erro ao abrir o banco ou ao rodar a migração: registra e deixa a tela de erro aparecer.
+        registrarErro('Abrir banco de dados', erro);
+        throw erro;
+      }}
+    >
       {/* Ícones da barra de status (hora, bateria) em preto, sobre o fundo branco. */}
       <StatusBar style="dark" />
       {/* Cada tela desenha o próprio cabeçalho (componente Cabecalho), então o padrão fica escondido. */}

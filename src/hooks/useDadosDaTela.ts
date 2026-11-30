@@ -2,6 +2,8 @@ import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext, type SQLiteDatabase } from 'expo-sqlite';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { registrarErro } from '@/diagnostico/erros';
+
 /**
  * Carrega dados do banco sempre que a tela aparece (inclusive ao voltar de outra tela).
  * Assim, ao cadastrar um jogador e voltar, a lista já vem atualizada.
@@ -11,8 +13,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
  */
 export function useDadosDaTela<T>(chave: string, carregar: (db: SQLiteDatabase) => Promise<T>) {
   const db = useSQLiteContext();
-  const [dados, setDados] = useState<T | undefined>(undefined);
-  const [erro, setErro] = useState<Error | null>(null);
+  const [estado, setEstado] = useState<{ dados?: T; erro?: Error; pedido?: string }>({});
   const [versao, setVersao] = useState(0);
 
   // Guarda sempre a versão mais nova de `carregar` sem precisar recarregar a cada renderização.
@@ -21,26 +22,40 @@ export function useDadosDaTela<T>(chave: string, carregar: (db: SQLiteDatabase) 
     carregarRef.current = carregar;
   });
 
+  // Muda quando a tela troca de assunto (chave) ou quando alguém pede para recarregar (versao).
+  // ATENÇÃO: `pedido` precisa ser USADO dentro da função abaixo, e não só listado nas dependências.
+  // O React Compiler (ligado no app.json) recalcula as dependências pelo que a função usa de fato
+  // e ignora as que ela não usa; foi isso que fez o "Ressortear" não atualizar a tela.
+  const pedido = `${chave}#${versao}`;
+
   useFocusEffect(
     useCallback(() => {
       let ativo = true;
       carregarRef
         .current(db)
-        .then((resultado) => {
-          if (ativo) {
-            setDados(resultado);
-            setErro(null);
-          }
+        .then((dados) => {
+          if (ativo) setEstado({ dados, pedido });
         })
         .catch((e: unknown) => {
-          if (ativo) setErro(e instanceof Error ? e : new Error(String(e)));
+          const erro = e instanceof Error ? e : new Error(String(e));
+          // Alerta nos testes, terminal do Expo, DevTools (tecla j) e Ajustes › Erros registrados.
+          registrarErro(`Carregar tela (${pedido})`, erro);
+          if (ativo) setEstado((atual) => ({ ...atual, erro, pedido }));
         });
       // Se a pessoa sair da tela antes de terminar, o resultado é descartado.
       return () => {
         ativo = false;
       };
-    }, [db, chave, versao]),
+    }, [db, pedido]),
   );
 
-  return { dados, erro, carregando: dados === undefined && !erro, recarregar: () => setVersao((v) => v + 1) };
+  // Um erro de leitura sobe para a tela de erro do Expo Router (com o botão de tentar de novo),
+  // em vez de deixar a tela carregando para sempre sem explicação.
+  if (estado.erro) throw estado.erro;
+
+  return {
+    dados: estado.dados,
+    carregando: estado.dados === undefined,
+    recarregar: () => setVersao((v) => v + 1),
+  };
 }

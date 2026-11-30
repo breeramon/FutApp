@@ -132,3 +132,11 @@ describe('sortearTimes', () => {
     assert.throws(() => sortearTimes({ jogadores: presentes(3, 0), quantidadeTimes: 4, jogadoresPorTime: 5 }));
   });
 });
+
+describe('previsaoDosTimes', () => {
+  it('prevê tamanhos, times incompletos e reservas', async () => {
+    const { previsaoDosTimes } = await import('./sorteio.ts');
+    assert.deepEqual(previsaoDosTimes(19, 4, 5), { tamanhos: [5, 5, 5, 4], vagas: 20, incompletos: 1, reservas: 0 });
+    assert.deepEqual(previsaoDosTimes(23, 4, 5), { tamanhos: [5, 5, 5, 5], vagas: 20, incompletos: 0, reservas: 3 });
+  });
+});

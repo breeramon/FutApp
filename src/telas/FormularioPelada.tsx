@@ -7,7 +7,9 @@ import { listarModalidades, type DadosPelada, type ResumoPelada } from '@/banco/
 import { Aviso, Botao, Cabecalho, CampoTexto, Carregando, Seletor, Tela } from '@/componentes';
 import { DIAS_SEMANA_CURTO, normalizarHorario } from '@/dominio/agenda';
 import { useDadosDaTela } from '@/hooks/useDadosDaTela';
+import { tentar } from '@/hooks/tentar';
 import { cores, espaco, texto } from '@/tema/tema';
+import { registrarErroInesperado } from '@/diagnostico/erros';
 
 const SEM_DIA = -1;
 const OPCOES_DIA = [
@@ -49,6 +51,7 @@ export function FormularioPelada({ inicial, onSalvar, onVoltar, onExcluir }: Pro
         horario: horarioNormalizado,
       });
     } catch (e) {
+      registrarErroInesperado('Salvar pelada', e);
       if (e instanceof ErroValidacao && e.campo === 'nome') setErros({ nome: e.message });
       else setErros({ geral: e instanceof Error ? e.message : 'Não foi possível salvar.' });
       setSalvando(false);
@@ -61,7 +64,7 @@ export function FormularioPelada({ inicial, onSalvar, onVoltar, onExcluir }: Pro
       `"${inicial?.nome}" some da lista. Os jogadores continuam cadastrados nas outras peladas.`,
       [
         { text: 'Cancelar', style: 'cancel' },
-        { text: 'Excluir', style: 'destructive', onPress: () => onExcluir?.() },
+        { text: 'Excluir', style: 'destructive', onPress: () => tentar('Excluir pelada', async () => onExcluir?.()) },
       ],
     );
   }

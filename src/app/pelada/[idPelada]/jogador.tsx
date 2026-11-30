@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 
 import { ErroValidacao } from '@/banco/repositorios/comum';
+import { definirPresenca } from '@/banco/repositorios/diasDeJogo';
 import {
   adicionarJogadorExistente,
   adicionarJogadorNovo,
@@ -27,8 +28,10 @@ import {
   Tela,
 } from '@/componentes';
 import { useDadosDaTela } from '@/hooks/useDadosDaTela';
+import { tentar } from '@/hooks/tentar';
 import { espaco, texto } from '@/tema/tema';
 import type { Posicao } from '@/tipos/modelos';
+import { registrarErroInesperado } from '@/diagnostico/erros';
 
 const POSICOES = [
   { valor: 'GOL', rotulo: 'Goleiro' },
@@ -42,7 +45,12 @@ const POSICOES = [
  * Sem `idPeladaJogador` nos parâmetros é um jogador novo; com ele, edição.
  */
 export default function CadastroJogador() {
-  const { idPelada, idPeladaJogador } = useLocalSearchParams<{ idPelada: string; idPeladaJogador?: string }>();
+  // `idDiaDeJogo` vem da tela de presença: o jogador já entra como presente naquele dia.
+  const { idPelada, idPeladaJogador, idDiaDeJogo } = useLocalSearchParams<{
+    idPelada: string;
+    idPeladaJogador?: string;
+    idDiaDeJogo?: string;
+  }>();
   const editando = !!idPeladaJogador;
   const { dados: existente } = useDadosDaTela(`jogador-${idPeladaJogador ?? 'novo'}`, (db) =>
     idPeladaJogador ? obterJogadorDaPelada(db, idPeladaJogador) : Promise.resolve(null),
@@ -66,20 +74,29 @@ export default function CadastroJogador() {
   }
 
   // A `key` recria o formulário quando os dados do jogador chegam, preenchendo os campos.
-  return <Formulario key={existente?.idPeladaJogador ?? 'novo'} idPelada={idPelada} jogador={existente ?? null} />;
+  return (
+    <Formulario
+      key={existente?.idPeladaJogador ?? 'novo'}
+      idPelada={idPelada}
+      idDiaDeJogo={idDiaDeJogo}
+      jogador={existente ?? null}
+    />
+  );
 }
 
 interface FormularioProps {
   idPelada: string;
+  idDiaDeJogo?: string;
   jogador: Awaited<ReturnType<typeof obterJogadorDaPelada>>;
 }
 
-function Formulario({ idPelada, jogador }: FormularioProps) {
+function Formulario({ idPelada, idDiaDeJogo, jogador }: FormularioProps) {
   const db = useSQLiteContext();
   const editando = !!jogador;
   const [nome, setNome] = useState(jogador?.nome ?? '');
   const [posicao, setPosicao] = useState<Posicao>(jogador?.posicao ?? 'MEI');
-  const [convidado, setConvidado] = useState(jogador ? jogador.convidado === 1 : false);
+  // Vindo da presença, o padrão é convidado (quem apareceu só hoje).
+  const [convidado, setConvidado] = useState(jogador ? jogador.convidado === 1 : !!idDiaDeJogo);
   // Quando a pessoa escolhe uma sugestão, o cadastro vira "trazer jogador de outra pelada".
   const [escolhido, setEscolhido] = useState<SugestaoJogador | null>(null);
   const [sugestoes, setSugestoes] = useState<SugestaoJogador[]>([]);
@@ -114,7 +131,7 @@ function Formulario({ idPelada, jogador }: FormularioProps) {
     setEscolhido(null);
     setNome('');
     setPosicao('MEI');
-    setConvidado(false);
+    setConvidado(!!idDiaDeJogo);
   }
 
   async function salvar(continuar: boolean) {
@@ -126,8 +143,11 @@ function Formulario({ idPelada, jogador }: FormularioProps) {
         await atualizarJogadorDaPelada(db, jogador.idPeladaJogador, { nome, posicao, convidado });
       } else if (escolhido) {
         await adicionarJogadorExistente(db, idPelada, escolhido.idJogador, posicao, convidado);
+        if (idDiaDeJogo) await definirPresenca(db, idDiaDeJogo, escolhido.idJogador, true);
       } else {
-        await adicionarJogadorNovo(db, idPelada, { nome, posicao, convidado });
+        const idNovo = await adicionarJogadorNovo(db, idPelada, { nome, posicao, convidado });
+        const novo = await obterJogadorDaPelada(db, idNovo);
+        if (idDiaDeJogo && novo) await definirPresenca(db, idDiaDeJogo, novo.idJogador, true);
       }
       if (continuar) {
         limpar();
@@ -137,6 +157,7 @@ function Formulario({ idPelada, jogador }: FormularioProps) {
         router.back();
       }
     } catch (e) {
+      registrarErroInesperado('Salvar jogador', e);
       if (e instanceof ErroValidacao && e.campo === 'nome') setErroNome(e.message);
       else setErroGeral(e instanceof Error ? e.message : 'Não foi possível salvar.');
       setSalvando(false);
@@ -154,8 +175,7 @@ function Formulario({ idPelada, jogador }: FormularioProps) {
           text: 'Remover',
           style: 'destructive',
           onPress: async () => {
-            await removerJogadorDaPelada(db, jogador.idPeladaJogador);
-            router.back();
+            if (await tentar('Remover jogador', () => removerJogadorDaPelada(db, jogador.idPeladaJogador))) router.back();
           },
         },
       ],
@@ -181,7 +201,11 @@ function Formulario({ idPelada, jogador }: FormularioProps) {
         )
       }
     >
-      <Cabecalho titulo={editando ? 'Editar jogador' : 'Novo jogador'} onVoltar={() => router.back()} />
+      <Cabecalho
+        titulo={editando ? 'Editar jogador' : idDiaDeJogo ? 'Adicionar ao jogo de hoje' : 'Novo jogador'}
+        subtitulo={idDiaDeJogo && !editando ? 'Ele já entra marcado como presente.' : undefined}
+        onVoltar={() => router.back()}
+      />
 
       <View style={styles.campos}>
         {salvos > 0 ? (

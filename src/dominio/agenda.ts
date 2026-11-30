@@ -71,3 +71,18 @@ export function saudacao(agora: Date): string {
   if (h < 18) return 'Boa tarde';
   return 'Boa noite';
 }
+
+/** "2026-11-19" → Date (meio-dia local, para não virar o dia anterior por causa do fuso). */
+export function textoParaData(data: string): Date {
+  const [a, m, d] = data.split('-').map(Number);
+  return new Date(a, m - 1, d, 12);
+}
+
+/** "Hoje, 19/11", "Amanhã, 20/11" ou "Quinta, 26/11". */
+export function descreverData(data: string, agora: Date): string {
+  const d = textoParaData(data);
+  const inicio = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const dias = Math.round((inicio(d) - inicio(agora)) / 86_400_000);
+  const nome = dias === 0 ? 'Hoje' : dias === 1 ? 'Amanhã' : dias === -1 ? 'Ontem' : DIAS_SEMANA[d.getDay()];
+  return `${nome}, ${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+}

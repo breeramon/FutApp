@@ -34,6 +34,9 @@ const ICONES = {
   zerar: { android: 'restart_alt', ios: 'arrow.counterclockwise' },
   filtros: { android: 'tune', ios: 'slider.horizontal.3' },
   trocar: { android: 'swap_horiz', ios: 'arrow.left.arrow.right' },
+  subir: { android: 'arrow_upward', ios: 'arrow.up' },
+  descer: { android: 'arrow_downward', ios: 'arrow.down' },
+  goleiro: { android: 'sports_handball', ios: 'hand.raised' },
 } as const satisfies Record<string, Exclude<SymbolViewProps['name'], string>>;
 
 export type NomeIcone = keyof typeof ICONES;

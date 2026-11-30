@@ -65,7 +65,7 @@ export function embaralhar<T>(lista: readonly T[], aleatorio: () => number = Mat
 }
 
 /** Goleiro, zagueiro, meia, atacante; na mesma posição, ordem alfabética. */
-export function ordenarPorPosicao(jogadores: readonly JogadorSorteio[]): JogadorSorteio[] {
+export function ordenarPorPosicao<T extends JogadorSorteio>(jogadores: readonly T[]): T[] {
   return [...jogadores].sort(
     (a, b) =>
       ORDEM_POSICAO[a.posicao] - ORDEM_POSICAO[b.posicao] ||
@@ -275,4 +275,21 @@ class UniaoDeGrupos {
     const rb = this.raiz(b);
     if (ra !== rb) this.pai.set(rb, ra);
   }
+}
+
+/**
+ * Quantos jogadores cada time terá com essa quantidade de presentes (a mesma conta do sorteio).
+ * Ex.: 19 presentes, 4 times de 5 → [5, 5, 5, 4]. Serve para avisar antes de sortear.
+ */
+export function previsaoDosTimes(presentes: number, quantidadeTimes: number, jogadoresPorTime: number) {
+  const jogam = Math.min(presentes, quantidadeTimes * jogadoresPorTime);
+  const base = Math.floor(jogam / quantidadeTimes);
+  const sobra = jogam % quantidadeTimes;
+  const tamanhos = Array.from({ length: quantidadeTimes }, (_, i) => base + (i < sobra ? 1 : 0));
+  return {
+    tamanhos,
+    vagas: quantidadeTimes * jogadoresPorTime,
+    incompletos: tamanhos.filter((t) => t < jogadoresPorTime).length,
+    reservas: presentes - jogam,
+  };
 }
