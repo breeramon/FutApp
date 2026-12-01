@@ -100,6 +100,9 @@ export async function realizarSorteio(db: Banco, idDiaDeJogo: string, aleatorio?
   });
 
   await db.withTransactionAsync(async () => {
+    // Partidas canceladas (exclusão lógica) ainda apontam para os times antigos; saem junto com eles.
+    await db.runAsync('DELETE FROM Gol WHERE idPartida IN (SELECT idPartida FROM Partida WHERE idDiaDeJogo = ?)', idDiaDeJogo);
+    await db.runAsync('DELETE FROM Partida WHERE idDiaDeJogo = ?', idDiaDeJogo);
     await db.runAsync('DELETE FROM Escalacao WHERE idDiaDeJogo = ?', idDiaDeJogo);
     await db.runAsync('DELETE FROM Time WHERE idDiaDeJogo = ?', idDiaDeJogo);
 

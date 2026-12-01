@@ -67,22 +67,32 @@ export default function TimesSorteados() {
   return (
     <Tela
       rodape={
-        <View style={styles.botoes}>
+        <>
+          <View style={styles.botoes}>
+            <Botao
+              titulo="Ressortear"
+              icone="sortear"
+              variante="secundario"
+              compacto
+              onPress={ressortear}
+              carregando={sorteando}
+              style={styles.flex}
+            />
+            <Botao
+              titulo="Compartilhar"
+              icone="compartilhar"
+              variante="secundario"
+              compacto
+              style={styles.flex}
+              onPress={() => router.push({ pathname: '/jogo/[idDiaDeJogo]/compartilhar', params: { idDiaDeJogo } })}
+            />
+          </View>
           <Botao
-            titulo="Ressortear"
-            icone="sortear"
-            variante="secundario"
-            onPress={ressortear}
-            carregando={sorteando}
-            style={styles.flex}
+            titulo="Partidas"
+            icone="bola"
+            onPress={() => router.push({ pathname: '/jogo/[idDiaDeJogo]/partida', params: { idDiaDeJogo } })}
           />
-          <Botao
-            titulo="Compartilhar"
-            icone="compartilhar"
-            style={styles.flex}
-            onPress={() => router.push({ pathname: '/jogo/[idDiaDeJogo]/compartilhar', params: { idDiaDeJogo } })}
-          />
-        </View>
+        </>
       }
     >
       <Cabecalho

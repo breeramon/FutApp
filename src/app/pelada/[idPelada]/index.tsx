@@ -62,6 +62,7 @@ export default function TelaPelada() {
     if (!diaEmAberto) return;
     const idDiaDeJogo = diaEmAberto.idDiaDeJogo;
     if (diaEmAberto.status === 'presenca') router.push({ pathname: '/jogo/[idDiaDeJogo]/presenca', params: { idDiaDeJogo } });
+    else if (diaEmAberto.status === 'emAndamento') router.push({ pathname: '/jogo/[idDiaDeJogo]/partida', params: { idDiaDeJogo } });
     else router.push({ pathname: '/jogo/[idDiaDeJogo]/times', params: { idDiaDeJogo } });
   };
   const agenda = descreverAgenda(pelada.diaSemana, pelada.horario);
@@ -107,7 +108,13 @@ export default function TelaPelada() {
               <Text style={texto.apoio}>Marcando a presença.</Text>
             )}
             <Botao
-              titulo={diaEmAberto.status === 'presenca' ? 'Continuar presença' : 'Ver times'}
+              titulo={
+                diaEmAberto.status === 'presenca'
+                  ? 'Continuar presença'
+                  : diaEmAberto.status === 'emAndamento'
+                    ? 'Ir para as partidas'
+                    : 'Ver times'
+              }
               onPress={continuar}
               compacto
             />
