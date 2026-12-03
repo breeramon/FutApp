@@ -128,7 +128,7 @@ export function FormularioPelada({ inicial, onSalvar, onVoltar, onExcluir }: Pro
 
           {erros.geral ? <Aviso tom="alerta" mensagem={erros.geral} /> : null}
 
-          {inicial && onExcluir ? <Botao titulo="Excluir pelada" variante="perigo" onPress={confirmarExclusao} /> : null}
+          {inicial && onExcluir ? <Botao titulo="Excluir pelada" icone="excluir" variante="perigo" onPress={confirmarExclusao} /> : null}
         </View>
       )}
     </Tela>

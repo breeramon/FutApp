@@ -61,7 +61,7 @@ export default function Inicio() {
           ) : null}
 
           <View style={styles.secao}>
-            <TituloSecao titulo="Suas peladas" acao={<Botao titulo="Criar nova" variante="texto" onPress={criar} />} />
+            <TituloSecao titulo="Suas peladas" acao={<Botao titulo="Criar nova" icone="adicionar" variante="pequeno" onPress={criar} />} />
             {peladas.map((p) => (
               <ItemLista
                 key={p.idPelada}

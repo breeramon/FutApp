@@ -35,7 +35,7 @@ export default function ErrosRegistrados() {
                 <>
                   <Botao
                     titulo={aberto === i ? 'Esconder detalhes' : 'Ver onde aconteceu'}
-                    variante="texto"
+                    variante="pequeno"
                     onPress={() => setAberto(aberto === i ? null : i)}
                   />
                   {aberto === i ? (

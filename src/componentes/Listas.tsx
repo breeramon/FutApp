@@ -106,5 +106,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   avatarTexto: { fontSize: 13, fontWeight: '700', color: cores.primaria },
-  tituloSecao: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: espaco.sm },
+  tituloSecao: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: espaco.sm },
 });

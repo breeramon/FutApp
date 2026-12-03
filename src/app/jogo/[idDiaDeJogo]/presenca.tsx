@@ -195,7 +195,7 @@ export default function Presenca() {
           />
         </View>
         {lista.length > 0 ? (
-          <Botao titulo={todosPresentes ? 'Desmarcar todos' : 'Marcar todos'} variante="texto" onPress={alternarTodos} />
+          <Botao titulo={todosPresentes ? 'Desmarcar todos' : 'Marcar todos'} icone="check" variante="pequeno" onPress={alternarTodos} />
         ) : null}
         {dia.status !== 'presenca' ? (
           <Aviso mensagem="Os times já foram sorteados. Se mudar a presença, sorteie de novo para atualizar os times." />

@@ -69,9 +69,10 @@ export default function Catalogo() {
         <Botao titulo="Salvando" carregando />
         <Botao titulo="Sem presentes suficientes" desativado />
         <View style={styles.linha}>
-          <Botao titulo="Sortear ordem" variante="texto" />
-          <Botao titulo="Excluir pelada" variante="perigo" />
+          <Botao titulo="Sortear ordem" icone="sortear" variante="secundario" compacto />
+          <Botao titulo="Excluir pelada" icone="excluir" variante="perigo" compacto />
         </View>
+        <Botao titulo="Criar nova" icone="adicionar" variante="pequeno" />
       </Secao>
 
       <Secao titulo="Chips e etiquetas">

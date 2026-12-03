@@ -205,7 +205,7 @@ function CartaoPendente({ resultado, decisao, lista, escolhendo, onEscolher, onD
             <Text style={texto.rotulo}>“{resultado.texto}”</Text>
             <Text style={texto.apoio}>{descricao}</Text>
           </View>
-          <Botao titulo="Desfazer" variante="texto" onPress={() => onDecidir(null)} />
+          <Botao titulo="Desfazer" variante="pequeno" onPress={() => onDecidir(null)} />
         </View>
       </Card>
     );
@@ -232,7 +232,7 @@ function CartaoPendente({ resultado, decisao, lista, escolhendo, onEscolher, onD
         <Botao titulo="Outro jogador" variante="secundario" compacto style={styles.flex} onPress={onEscolher} />
         <Botao titulo="Convidado" variante="secundario" compacto style={styles.flex} onPress={() => onDecidir({ tipo: 'convidado' })} />
       </View>
-      <Botao titulo="Ignorar" variante="texto" onPress={() => onDecidir({ tipo: 'ignorar' })} />
+      <Botao titulo="Ignorar" icone="fechar" variante="pequeno" onPress={() => onDecidir({ tipo: 'ignorar' })} />
       {escolhendo ? (
         <View style={styles.escolha}>
           <CampoBusca value={busca} onChangeText={setBusca} />

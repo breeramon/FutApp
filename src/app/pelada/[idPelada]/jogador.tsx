@@ -218,7 +218,7 @@ function Formulario({ idPelada, idDiaDeJogo, jogador }: FormularioProps) {
               <Text style={texto.rotulo}>{escolhido.nome}</Text>
               <Text style={texto.apoio}>Já joga em: {escolhido.peladas}</Text>
             </View>
-            <Botao titulo="Trocar" variante="texto" onPress={limpar} />
+            <Botao titulo="Trocar" icone="trocar" variante="pequeno" onPress={limpar} />
           </Card>
         ) : (
           <View style={styles.grupo}>
@@ -243,7 +243,7 @@ function Formulario({ idPelada, idDiaDeJogo, jogador }: FormularioProps) {
                     key={s.idJogador}
                     titulo={s.nome}
                     subtitulo={`Joga em: ${s.peladas}`}
-                    fim={<Botao titulo="Usar" variante="texto" onPress={() => escolher(s)} />}
+                    fim={<Botao titulo="Usar" variante="pequeno" onPress={() => escolher(s)} />}
                     onPress={() => escolher(s)}
                   />
                 ))}
@@ -266,7 +266,7 @@ function Formulario({ idPelada, idDiaDeJogo, jogador }: FormularioProps) {
 
         {erroGeral ? <Aviso tom="alerta" mensagem={erroGeral} /> : null}
 
-        {editando ? <Botao titulo="Remover da pelada" variante="perigo" onPress={confirmarRemocao} /> : null}
+        {editando ? <Botao titulo="Remover da pelada" icone="excluir" variante="perigo" onPress={confirmarRemocao} /> : null}
       </View>
     </Tela>
   );

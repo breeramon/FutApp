@@ -144,7 +144,7 @@ export default function Ajustes() {
             valor={preferencias.telaLigada}
             onChange={(v) => mudar('telaLigada', v)}
           />
-          <Botao titulo="Ouvir o apito" icone="iniciar" variante="texto" onPress={tocarApito} />
+          <Botao titulo="Ouvir o apito" icone="iniciar" variante="pequeno" onPress={tocarApito} />
         </View>
 
         <View style={styles.grupo}>

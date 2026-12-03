@@ -432,7 +432,7 @@ function PartidaEmAndamento({ estado, partida, onMudou }: PropsAndamento) {
           })}
         </View>
 
-        <Botao titulo="Cancelar partida" variante="perigo" onPress={confirmarCancelamento} />
+        <Botao titulo="Cancelar partida" icone="fechar" variante="perigo" onPress={confirmarCancelamento} />
       </View>
     </Tela>
   );

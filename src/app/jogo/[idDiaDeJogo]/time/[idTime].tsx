@@ -131,7 +131,7 @@ function Formulario({ time, coresUsadas }: { time: TimeDoDia; coresUsadas: strin
           <View style={styles.grupo}>
             <View style={styles.linha}>
               <Text style={texto.rotulo}>Ordem no gol</Text>
-              <Botao titulo="Sortear ordem" variante="texto" onPress={() => setOrdem(embaralhar(ordem))} />
+              <Botao titulo="Sortear ordem" icone="sortear" variante="secundario" compacto onPress={() => setOrdem(embaralhar(ordem))} />
             </View>
             {ordem.map((j, i) => (
               <View key={j.idJogador} style={styles.itemOrdem}>

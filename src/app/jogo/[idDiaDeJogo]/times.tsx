@@ -201,8 +201,8 @@ function CardTime({ time, onEditar, onMover, onSortearOrdem }: CardTimeProps) {
               .join(' → ')}
           </Text>
           <View style={styles.linhaOrdem}>
-            <Text style={texto.apoio}>{REGRA_GOLEIRO[time.trocaGoleiro](time.trocaGoleiroMinutos)}</Text>
-            <Botao titulo="Sortear ordem" variante="texto" onPress={onSortearOrdem} />
+            <Text style={[texto.apoio, styles.flex]}>{REGRA_GOLEIRO[time.trocaGoleiro](time.trocaGoleiroMinutos)}</Text>
+            <Botao titulo="Sortear ordem" icone="sortear" variante="secundario" compacto onPress={onSortearOrdem} />
           </View>
         </View>
       ) : null}
@@ -250,6 +250,6 @@ const styles = StyleSheet.create({
     borderTopColor: cores.divisor,
   },
   ordemGol: { gap: espaco.sm, padding: espaco.md, backgroundColor: cores.superficie, borderRadius: raio.lg, marginBottom: espaco.sm },
-  linhaOrdem: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  linhaOrdem: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: espaco.md },
   centro: { textAlign: 'center' },
 });

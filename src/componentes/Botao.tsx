@@ -8,10 +8,10 @@ import { Icone, type NomeIcone } from './Icone';
  * - primario: verde, ação principal da tela ("Sortear times")
  * - secundario: contorno cinza ("Ressortear", "Colar lista")
  * - escuro: preto ("Encerrar partida")
- * - texto: só o texto, sem fundo ("Sortear ordem")
- * - perigo: texto vermelho ("Excluir pelada")
+ * - pequeno: contorno, mais baixo e do tamanho do texto, para ações no meio da tela ("Criar nova", "Marcar todos")
+ * - perigo: contorno e texto vermelhos ("Excluir pelada", "Remover da pelada")
  */
-export type VarianteBotao = 'primario' | 'secundario' | 'escuro' | 'texto' | 'perigo';
+export type VarianteBotao = 'primario' | 'secundario' | 'escuro' | 'pequeno' | 'perigo';
 
 interface Props {
   titulo: string;
@@ -29,13 +29,13 @@ const ESTILO_VARIANTE: Record<VarianteBotao, { fundo: string; borda?: string; co
   primario: { fundo: cores.primaria, cor: cores.textoInverso },
   secundario: { fundo: cores.fundo, borda: cores.borda, cor: cores.texto },
   escuro: { fundo: cores.texto, cor: cores.textoInverso },
-  texto: { fundo: 'transparent', cor: cores.primaria },
-  perigo: { fundo: 'transparent', cor: cores.perigo },
+  pequeno: { fundo: cores.fundo, borda: cores.borda, cor: cores.primaria },
+  perigo: { fundo: cores.fundo, borda: cores.perigo, cor: cores.perigo },
 };
 
 export function Botao({ titulo, onPress, variante = 'primario', icone, compacto, desativado, carregando, style }: Props) {
   const v = ESTILO_VARIANTE[variante];
-  const soTexto = variante === 'texto' || variante === 'perigo';
+  const pequeno = variante === 'pequeno';
   const bloqueado = desativado || carregando;
 
   return (
@@ -45,12 +45,12 @@ export function Botao({ titulo, onPress, variante = 'primario', icone, compacto,
       accessibilityRole="button"
       accessibilityLabel={titulo}
       accessibilityState={{ disabled: bloqueado, busy: carregando }}
-      hitSlop={soTexto ? 8 : undefined}
+      hitSlop={pequeno ? 6 : undefined}
       style={({ pressed }) => [
         styles.base,
-        soTexto ? styles.soTexto : { height: compacto ? altura.botaoCompacto : altura.botao },
+        pequeno ? styles.pequeno : { height: compacto ? altura.botaoCompacto : altura.botao },
         { backgroundColor: v.fundo, borderColor: v.borda ?? 'transparent', borderWidth: v.borda ? 1 : 0 },
-        desativado && !soTexto && { backgroundColor: cores.desativado, borderColor: 'transparent' },
+        desativado && { backgroundColor: cores.desativado, borderColor: 'transparent' },
         pressed && !bloqueado && { opacity: 0.75 },
         style,
       ]}
@@ -59,9 +59,9 @@ export function Botao({ titulo, onPress, variante = 'primario', icone, compacto,
         <ActivityIndicator color={v.cor} />
       ) : (
         <View style={styles.conteudo}>
-          {icone ? <Icone nome={icone} tamanho={compacto ? 18 : 20} cor={desativado ? cores.textoSecundario : v.cor} /> : null}
+          {icone ? <Icone nome={icone} tamanho={pequeno ? 16 : compacto ? 18 : 20} cor={desativado ? cores.textoSecundario : v.cor} /> : null}
           <Text
-            style={[texto.botao, compacto && styles.textoCompacto, { color: desativado ? cores.textoSecundario : v.cor }]}
+            style={[texto.botao, (compacto || pequeno) && styles.textoCompacto, { color: desativado ? cores.textoSecundario : v.cor }]}
             numberOfLines={1}
           >
             {titulo}
@@ -74,7 +74,7 @@ export function Botao({ titulo, onPress, variante = 'primario', icone, compacto,
 
 const styles = StyleSheet.create({
   base: { borderRadius: raio.lg, alignItems: 'center', justifyContent: 'center', paddingHorizontal: espaco.lg },
-  soTexto: { minHeight: 32, paddingHorizontal: 0, alignSelf: 'flex-start' },
-  conteudo: { flexDirection: 'row', alignItems: 'center', gap: espaco.sm },
+  pequeno: { height: 36, paddingHorizontal: espaco.md, borderRadius: raio.md, alignSelf: 'flex-start' },
+  conteudo: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   textoCompacto: { fontSize: 14 },
 });
