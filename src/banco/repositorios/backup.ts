@@ -72,7 +72,7 @@ export function contarBackup(arquivo: ArquivoBackup): ContagemBackup {
   };
 }
 
-const ARQUIVO_INVALIDO = 'Este arquivo não é um backup deste app.';
+const ARQUIVO_INVALIDO = 'Este arquivo não é um backup do FutSort.';
 
 /**
  * Converte o texto do arquivo e confere o formato.

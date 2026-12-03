@@ -58,12 +58,12 @@ export default function Ajustes() {
     setMensagem(undefined);
     try {
       const backup = await gerarBackup(db);
-      const nome = `${t.nome}-backup-${backup.criadoEm.slice(0, 10)}.json`;
+      const nome = `futsort-backup-${backup.criadoEm.slice(0, 10)}.json`;
       const arquivo = new File(Paths.cache, nome);
       if (arquivo.exists) arquivo.delete();
       arquivo.create();
       arquivo.write(JSON.stringify(backup));
-      await Sharing.shareAsync(arquivo.uri, { mimeType: 'application/json', dialogTitle: 'Salvar backup', UTI: 'public.json' });
+      await Sharing.shareAsync(arquivo.uri, { mimeType: 'application/json', dialogTitle: 'Salvar backup do FutSort', UTI: 'public.json' });
       await salvarConfiguracao(db, 'ultimoBackupEm', backup.criadoEm);
       recarregar();
     } catch (e) {

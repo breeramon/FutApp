@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "pelada",
-    "slug": "pelada",
+    "name": "FutSort",
+    "slug": "futsort",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "pelada",
+    "scheme": "futsort",
     "userInterfaceStyle": "light",
     "ios": {
       "icon": "./assets/expo.icon"
