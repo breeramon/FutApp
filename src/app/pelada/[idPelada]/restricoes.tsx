@@ -7,9 +7,11 @@ import { Aviso, Botao, BotaoIcone, Cabecalho, Card, Carregando, TituloSecao, Tel
 import { useDadosDaTela } from '@/hooks/useDadosDaTela';
 import { tentar } from '@/hooks/tentar';
 import { cores, espaco, raio, texto } from '@/tema/tema';
+import { useTermo } from '@/hooks/useTermo';
 
 /** Restrições do sorteio (tela 11 dos mockups). */
 export default function Restricoes() {
+  const t = useTermo();
   const { idPelada } = useLocalSearchParams<{ idPelada: string }>();
   const db = useSQLiteContext();
   const { dados: restricoes, recarregar } = useDadosDaTela(`restricoes-${idPelada}`, (banco) => listarRestricoes(banco, idPelada));
@@ -58,7 +60,7 @@ export default function Restricoes() {
 
       <View style={styles.secoes}>
         <Secao titulo="Sempre juntos" sinal="+" lista={juntos} vazio="Ex.: irmãos ou quem vem de carona." onRemover={remover} />
-        <Secao titulo="Nunca juntos" sinal="×" lista={separados} vazio="Ex.: os dois melhores da pelada." onRemover={remover} />
+        <Secao titulo="Nunca juntos" sinal="×" lista={separados} vazio={`Ex.: os dois melhores do ${t.nome}.`} onRemover={remover} />
         <Aviso mensagem="Se uma regra não puder ser cumprida no dia, o sorteio acontece mesmo assim e avisa qual regra ficou de fora." />
       </View>
     </Tela>

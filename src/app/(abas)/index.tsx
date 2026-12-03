@@ -5,10 +5,13 @@ import { listarPeladas, type ResumoPelada } from '@/banco/repositorios/peladas';
 import { Avatar, Botao, Cabecalho, Card, Carregando, Chip, EstadoVazio, ItemLista, Tela, TituloSecao } from '@/componentes';
 import { descreverAgenda, descreverQuando, proximaPelada, saudacao } from '@/dominio/agenda';
 import { useDadosDaTela } from '@/hooks/useDadosDaTela';
+import { SeletorTermo } from '@/telas/SeletorTermo';
 import { cores, espaco, raio, texto } from '@/tema/tema';
+import { useTermo } from '@/hooks/useTermo';
 
-/** Tela inicial: o próximo jogo em destaque e a lista de peladas. */
+/** Tela inicial: o próximo jogo em destaque, a lista de babas (ou rachas) e a escolha da palavra. */
 export default function Inicio() {
+  const t = useTermo();
   const { dados: peladas } = useDadosDaTela('peladas', listarPeladas);
   const agora = new Date();
 
@@ -26,20 +29,20 @@ export default function Inicio() {
 
   return (
     <Tela espacoNavegacao>
-      <Cabecalho titulo={saudacao(agora)} grande />
+      <Cabecalho titulo={saudacao(agora)} grande acao={<SeletorTermo />} />
 
       {peladas.length === 0 ? (
         <EstadoVazio
           icone="bola"
-          titulo="Nenhuma pelada ainda"
-          mensagem="Crie a sua pelada, cadastre a turma uma vez e depois é só marcar quem veio e sortear."
-          acao={<Botao titulo="Criar pelada" icone="adicionar" onPress={criar} />}
+          titulo={`Nenhum ${t.nome} ainda`}
+          mensagem={`Crie o seu ${t.nome}, cadastre a turma uma vez e depois é só marcar quem veio e sortear.`}
+          acao={<Botao titulo={`Criar ${t.nome}`} icone="adicionar" onPress={criar} />}
         />
       ) : (
         <>
           <View style={styles.chips}>
             {proxima ? <Chip icone="calendario" rotulo={`Próximo: ${descreverQuando(proxima.data, proxima.horario, agora)}`} /> : null}
-            <Chip icone="pessoas" rotulo={peladas.length === 1 ? '1 pelada' : `${peladas.length} peladas`} />
+            <Chip icone="pessoas" rotulo={peladas.length === 1 ? `1 ${t.nome}` : `${peladas.length} ${t.nomes}`} />
           </View>
 
           {proxima ? (
@@ -54,14 +57,14 @@ export default function Inicio() {
                   <Text style={texto.apoio}>
                     {descreverQuando(proxima.data, proxima.horario, agora)} · {proxima.totalJogadores} jogadores
                   </Text>
-                  <Botao titulo="Abrir pelada" onPress={() => abrir(proxima)} style={styles.botaoJogo} />
+                  <Botao titulo={`Abrir ${t.nome}`} onPress={() => abrir(proxima)} style={styles.botaoJogo} />
                 </View>
               </Card>
             </View>
           ) : null}
 
           <View style={styles.secao}>
-            <TituloSecao titulo="Suas peladas" acao={<Botao titulo="Criar nova" icone="adicionar" variante="pequeno" onPress={criar} />} />
+            <TituloSecao titulo={`Seus ${t.nomes}`} acao={<Botao titulo="Criar nova" icone="adicionar" variante="pequeno" onPress={criar} />} />
             {peladas.map((p) => (
               <ItemLista
                 key={p.idPelada}

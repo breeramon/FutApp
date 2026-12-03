@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 
 import { migrarBanco } from '@/banco/migracoes';
 import { instalarMonitorDeErros, registrarErro } from '@/diagnostico/erros';
+import { carregarTermo } from '@/hooks/useTermo';
 import { cores } from '@/tema/tema';
 
 // Liga a captura de erros antes de qualquer tela abrir (ver src/diagnostico/erros.ts).
@@ -18,7 +19,11 @@ export default function RootLayout() {
   return (
     <SQLiteProvider
       databaseName="pelada.db"
-      onInit={migrarBanco}
+      onInit={async (db) => {
+        await migrarBanco(db);
+        // Carrega a palavra escolhida (baba ou racha) antes de qualquer tela aparecer.
+        await carregarTermo(db);
+      }}
       onError={(erro) => {
         // Erro ao abrir o banco ou ao rodar a migração: registra e deixa a tela de erro aparecer.
         registrarErro('Abrir banco de dados', erro);

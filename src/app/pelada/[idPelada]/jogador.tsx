@@ -32,6 +32,7 @@ import { tentar } from '@/hooks/tentar';
 import { espaco, texto } from '@/tema/tema';
 import type { Posicao } from '@/tipos/modelos';
 import { registrarErroInesperado } from '@/diagnostico/erros';
+import { useTermo } from '@/hooks/useTermo';
 
 const POSICOES = [
   { valor: 'GOL', rotulo: 'Goleiro' },
@@ -45,6 +46,7 @@ const POSICOES = [
  * Sem `idPeladaJogador` nos parâmetros é um jogador novo; com ele, edição.
  */
 export default function CadastroJogador() {
+  const t = useTermo();
   // `idDiaDeJogo` vem da tela de presença: o jogador já entra como presente naquele dia.
   const { idPelada, idPeladaJogador, idDiaDeJogo } = useLocalSearchParams<{
     idPelada: string;
@@ -68,7 +70,7 @@ export default function CadastroJogador() {
     return (
       <Tela>
         <Cabecalho titulo="Jogador" onVoltar={() => router.back()} />
-        <EstadoVazio icone="alerta" titulo="Jogador não encontrado" mensagem="Ele pode ter sido removido da pelada." />
+        <EstadoVazio icone="alerta" titulo="Jogador não encontrado" mensagem={`Ele pode ter sido removido do ${t.nome}.`} />
       </Tela>
     );
   }
@@ -91,6 +93,7 @@ interface FormularioProps {
 }
 
 function Formulario({ idPelada, idDiaDeJogo, jogador }: FormularioProps) {
+  const t = useTermo();
   const db = useSQLiteContext();
   const editando = !!jogador;
   const [nome, setNome] = useState(jogador?.nome ?? '');
@@ -167,8 +170,8 @@ function Formulario({ idPelada, idDiaDeJogo, jogador }: FormularioProps) {
   function confirmarRemocao() {
     if (!jogador) return;
     Alert.alert(
-      'Remover da pelada?',
-      `${jogador.nome} sai desta pelada. Se ele joga em outras, continua nelas.`,
+      `Remover do ${t.nome}?`,
+      `${jogador.nome} sai deste ${t.nome}. Se ele joga em outros, continua neles.`,
       [
         { text: 'Cancelar', style: 'cancel' },
         {
@@ -233,11 +236,11 @@ function Formulario({ idPelada, idDiaDeJogo, jogador }: FormularioProps) {
               maxLength={40}
             />
             {editando ? (
-              <Text style={texto.apoio}>Se ele joga em outras peladas, o nome muda em todas.</Text>
+              <Text style={texto.apoio}>Se ele joga em outros {t.nomes}, o nome muda em todos.</Text>
             ) : null}
             {sugestoes.length > 0 ? (
               <View>
-                <Text style={[texto.apoio, styles.tituloSugestoes]}>Já cadastrado em outra pelada?</Text>
+                <Text style={[texto.apoio, styles.tituloSugestoes]}>Já cadastrado em outro {t.nome}?</Text>
                 {sugestoes.map((s) => (
                   <ItemLista
                     key={s.idJogador}
@@ -259,14 +262,14 @@ function Formulario({ idPelada, idDiaDeJogo, jogador }: FormularioProps) {
 
         <LinhaInterruptor
           titulo="Convidado"
-          descricao="Joga só hoje. Não entra na contagem da pelada; depois você pode efetivá-lo."
+          descricao={`Joga só hoje. Não entra na contagem do ${t.nome}; depois você pode efetivá-lo.`}
           valor={convidado}
           onChange={setConvidado}
         />
 
         {erroGeral ? <Aviso tom="alerta" mensagem={erroGeral} /> : null}
 
-        {editando ? <Botao titulo="Remover da pelada" icone="excluir" variante="perigo" onPress={confirmarRemocao} /> : null}
+        {editando ? <Botao titulo={`Remover do ${t.nome}`} icone="excluir" variante="perigo" onPress={confirmarRemocao} /> : null}
       </View>
     </Tela>
   );

@@ -28,11 +28,13 @@ import { tentar } from '@/hooks/tentar';
 import { previsaoDosTimes } from '@/sorteio/sorteio';
 import { espaco, texto } from '@/tema/tema';
 import { registrarErroInesperado } from '@/diagnostico/erros';
+import { useTermo } from '@/hooks/useTermo';
 
 type Filtro = 'todos' | 'presentes' | 'ausentes';
 
 /** Presença do dia (tela 4 dos mockups): marcar quem veio e sortear. */
 export default function Presenca() {
+  const t = useTermo();
   const { idDiaDeJogo } = useLocalSearchParams<{ idDiaDeJogo: string }>();
   const db = useSQLiteContext();
   const { dados } = useDadosDaTela(`presenca-${idDiaDeJogo}`, async (banco) => ({
@@ -206,8 +208,8 @@ export default function Presenca() {
       {lista.length === 0 ? (
         <EstadoVazio
           icone="pessoas"
-          titulo="A pelada não tem jogadores"
-          mensagem="Cadastre a turma na tela da pelada, ou adicione um convidado aqui."
+          titulo={`O ${t.nome} não tem jogadores`}
+          mensagem={`Cadastre a turma na tela do ${t.nome}, ou adicione um convidado aqui.`}
         />
       ) : visiveis.length === 0 ? (
         <EstadoVazio icone="buscar" titulo="Ninguém aqui" mensagem="Tente outro nome ou outro filtro." />

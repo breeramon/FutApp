@@ -54,7 +54,7 @@ export async function obterPelada(db: Banco, idPelada: string): Promise<ResumoPe
 
 function validar(dados: DadosPelada): DadosPelada {
   const nome = limparNome(dados.nome);
-  if (!nome) throw new ErroValidacao('Dê um nome para a pelada.', 'nome');
+  if (!nome) throw new ErroValidacao('Dê um nome.', 'nome');
   if (nome.length > 60) throw new ErroValidacao('Use um nome com até 60 letras.', 'nome');
   if (dados.horario !== null && dados.diaSemana === null) {
     throw new ErroValidacao('Escolha o dia da semana do horário.', 'diaSemana');

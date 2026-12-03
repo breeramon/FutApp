@@ -11,6 +11,7 @@ import { useDadosDaTela } from '@/hooks/useDadosDaTela';
 import { tentar } from '@/hooks/tentar';
 import { cores, espaco, texto } from '@/tema/tema';
 import { registrarErroInesperado } from '@/diagnostico/erros';
+import { useTermo } from '@/hooks/useTermo';
 
 const SEM_DIA = -1;
 const OPCOES_DIA = [
@@ -28,6 +29,7 @@ interface Props {
 
 /** O mesmo formulário serve para criar e para editar a pelada (tela 7 dos mockups). */
 export function FormularioPelada({ inicial, onSalvar, onVoltar, onExcluir }: Props) {
+  const t = useTermo();
   const { dados: modalidades } = useDadosDaTela('modalidades', listarModalidades);
   const [nome, setNome] = useState(inicial?.nome ?? '');
   const [idModalidade, setIdModalidade] = useState<string>(inicial?.idModalidadePadrao ?? ID_MODALIDADE.futsal);
@@ -52,7 +54,7 @@ export function FormularioPelada({ inicial, onSalvar, onVoltar, onExcluir }: Pro
         horario: horarioNormalizado,
       });
     } catch (e) {
-      registrarErroInesperado('Salvar pelada', e);
+      registrarErroInesperado(`Salvar ${t.nome}`, e);
       if (e instanceof ErroValidacao && e.campo === 'nome') setErros({ nome: e.message });
       else setErros({ geral: e instanceof Error ? e.message : 'Não foi possível salvar.' });
       setSalvando(false);
@@ -61,11 +63,11 @@ export function FormularioPelada({ inicial, onSalvar, onVoltar, onExcluir }: Pro
 
   function confirmarExclusao() {
     Alert.alert(
-      'Excluir pelada?',
-      `"${inicial?.nome}" some da lista. Os jogadores continuam cadastrados nas outras peladas.`,
+      `Excluir ${t.nome}?`,
+      `"${inicial?.nome}" some da lista. Os jogadores continuam cadastrados nos outros ${t.nomes}.`,
       [
         { text: 'Cancelar', style: 'cancel' },
-        { text: 'Excluir', style: 'destructive', onPress: () => tentar('Excluir pelada', async () => onExcluir?.()) },
+        { text: 'Excluir', style: 'destructive', onPress: () => tentar(`Excluir ${t.nome}`, async () => onExcluir?.()) },
       ],
     );
   }
@@ -73,11 +75,11 @@ export function FormularioPelada({ inicial, onSalvar, onVoltar, onExcluir }: Pro
   return (
     <Tela
       rodape={
-        <Botao titulo={inicial ? 'Salvar' : 'Criar pelada'} onPress={salvar} carregando={salvando} />
+        <Botao titulo={inicial ? 'Salvar' : `Criar ${t.nome}`} onPress={salvar} carregando={salvando} />
       }
     >
       <Cabecalho
-        titulo={inicial ? 'Editar pelada' : 'Nova pelada'}
+        titulo={inicial ? `Editar ${t.nome}` : `Novo ${t.nome}`}
         subtitulo={inicial ? undefined : 'Depois você cadastra os jogadores.'}
         onVoltar={onVoltar}
       />
@@ -87,7 +89,7 @@ export function FormularioPelada({ inicial, onSalvar, onVoltar, onExcluir }: Pro
       ) : (
         <View style={styles.campos}>
           <CampoTexto
-            rotulo="Nome da pelada"
+            rotulo={`Nome do ${t.nome}`}
             placeholder="Ex.: Fut de quinta"
             value={nome}
             onChangeText={setNome}
@@ -128,7 +130,7 @@ export function FormularioPelada({ inicial, onSalvar, onVoltar, onExcluir }: Pro
 
           {erros.geral ? <Aviso tom="alerta" mensagem={erros.geral} /> : null}
 
-          {inicial && onExcluir ? <Botao titulo="Excluir pelada" icone="excluir" variante="perigo" onPress={confirmarExclusao} /> : null}
+          {inicial && onExcluir ? <Botao titulo={`Excluir ${t.nome}`} icone="excluir" variante="perigo" onPress={confirmarExclusao} /> : null}
         </View>
       )}
     </Tela>

@@ -19,12 +19,14 @@ import { normalizar } from '@/dominio/texto';
 import { useDadosDaTela } from '@/hooks/useDadosDaTela';
 import { cores, espaco, raio, texto } from '@/tema/tema';
 import { registrarErroInesperado } from '@/diagnostico/erros';
+import { useTermo } from '@/hooks/useTermo';
 
 /** O que o organizador decidiu para um nome que o app não reconheceu sozinho. */
 type Decisao = { tipo: 'jogador'; jogador: JogadorConhecido } | { tipo: 'convidado' } | { tipo: 'ignorar' };
 
 /** Colar a lista do WhatsApp (tela 10 dos mockups). */
 export default function ColarLista() {
+  const t = useTermo();
   const { idDiaDeJogo } = useLocalSearchParams<{ idDiaDeJogo: string }>();
   const db = useSQLiteContext();
   const { dados } = useDadosDaTela(`colar-${idDiaDeJogo}`, async (banco) => {
@@ -151,7 +153,7 @@ export default function ColarLista() {
             <Text style={texto.tituloSecao}>
               {pendentes.length === 1 ? '1 nome não reconhecido' : `${pendentes.length} nomes não reconhecidos`}
             </Text>
-            <Text style={texto.apoio}>Associe a um jogador da pelada, adicione como convidado ou ignore.</Text>
+            <Text style={texto.apoio}>Associe a um jogador do {t.nome}, adicione como convidado ou ignore.</Text>
             {pendentes.map((r) => (
               <CartaoPendente
                 key={r.texto}

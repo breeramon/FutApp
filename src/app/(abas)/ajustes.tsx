@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 
 import { contarBackup, gerarBackup, lerArquivoBackup, restaurarBackup, type ArquivoBackup } from '@/banco/repositorios/backup';
 import { ErroValidacao } from '@/banco/repositorios/comum';
@@ -13,7 +13,10 @@ import { Aviso, Botao, Cabecalho, Carregando, ItemLista, LinhaInterruptor, Tela,
 import { MOSTRAR_ERROS, registrarErroInesperado } from '@/diagnostico/erros';
 import { useApito } from '@/hooks/useApito';
 import { useDadosDaTela } from '@/hooks/useDadosDaTela';
-import { espaco } from '@/tema/tema';
+import { carregarTermo } from '@/hooks/useTermo';
+import { SeletorTermo } from '@/telas/SeletorTermo';
+import { espaco, texto } from '@/tema/tema';
+import { useTermo } from '@/hooks/useTermo';
 
 /** "02/12/2026 às 15:40". */
 function descreverMomento(iso: string): string {
@@ -26,6 +29,7 @@ const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um :
 
 /** Ajustes (tela 18 dos mockups): preferências da partida e backup dos dados. */
 export default function Ajustes() {
+  const t = useTermo();
   const db = useSQLiteContext();
   const { dados: preferencias, recarregar } = useDadosDaTela('ajustes', lerPreferencias);
   const [mensagem, setMensagem] = useState<{ tom: TomAviso; texto: string }>();
@@ -54,12 +58,12 @@ export default function Ajustes() {
     setMensagem(undefined);
     try {
       const backup = await gerarBackup(db);
-      const nome = `pelada-backup-${backup.criadoEm.slice(0, 10)}.json`;
+      const nome = `${t.nome}-backup-${backup.criadoEm.slice(0, 10)}.json`;
       const arquivo = new File(Paths.cache, nome);
       if (arquivo.exists) arquivo.delete();
       arquivo.create();
       arquivo.write(JSON.stringify(backup));
-      await Sharing.shareAsync(arquivo.uri, { mimeType: 'application/json', dialogTitle: 'Salvar backup do Pelada', UTI: 'public.json' });
+      await Sharing.shareAsync(arquivo.uri, { mimeType: 'application/json', dialogTitle: 'Salvar backup', UTI: 'public.json' });
       await salvarConfiguracao(db, 'ultimoBackupEm', backup.criadoEm);
       recarregar();
     } catch (e) {
@@ -94,7 +98,7 @@ export default function Ajustes() {
   function confirmarRestauracao(arquivo: ArquivoBackup) {
     const c = contarBackup(arquivo);
     const conteudo = [
-      plural(c.peladas, 'pelada', 'peladas'),
+      plural(c.peladas, t.nome, t.nomes),
       plural(c.jogadores, 'jogador', 'jogadores'),
       plural(c.diasDeJogo, 'dia de jogo', 'dias de jogo'),
     ].join(', ');
@@ -112,6 +116,8 @@ export default function Ajustes() {
     setOcupado('restaurar');
     try {
       await restaurarBackup(db, arquivo);
+      // O backup traz a escolha baba/racha de quem o fez.
+      await carregarTermo(db);
       setMensagem({ tom: 'sucesso', texto: 'Backup restaurado. As outras telas já mostram os dados dele.' });
       recarregar();
     } catch (e) {
@@ -130,6 +136,12 @@ export default function Ajustes() {
       <Cabecalho titulo="Ajustes" grande />
 
       <View style={styles.secoes}>
+        <View style={styles.grupo}>
+          <TituloSecao titulo="Nome do grupo" />
+          <SeletorTermo />
+          <Text style={texto.apoio}>Como o app chama o seu grupo de futebol. Muda todos os textos na hora.</Text>
+        </View>
+
         <View>
           <TituloSecao titulo="Partida" />
           <LinhaInterruptor

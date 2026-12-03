@@ -21,6 +21,7 @@ import { normalizar } from '@/dominio/texto';
 import { useDadosDaTela } from '@/hooks/useDadosDaTela';
 import { espaco } from '@/tema/tema';
 import type { Posicao } from '@/tipos/modelos';
+import { useTermo } from '@/hooks/useTermo';
 
 const FILTROS: { valor: Posicao | 'todos'; rotulo: string }[] = [
   { valor: 'todos', rotulo: 'Todos' },
@@ -32,6 +33,7 @@ const FILTROS: { valor: Posicao | 'todos'; rotulo: string }[] = [
 
 /** Lista de jogadores da pelada (tela 8 dos mockups), com busca e filtro por posição. */
 export default function Jogadores() {
+  const t = useTermo();
   const { idPelada } = useLocalSearchParams<{ idPelada: string }>();
   const { dados } = useDadosDaTela(`jogadores-${idPelada}`, async (db) => ({
     pelada: await obterPelada(db, idPelada),
@@ -74,7 +76,7 @@ export default function Jogadores() {
         <EstadoVazio
           icone="pessoas"
           titulo="Nenhum jogador ainda"
-          mensagem="Cadastre a turma com nome e posição. Quem já joga em outra pelada sua aparece como sugestão ao digitar o nome."
+          mensagem={`Cadastre a turma com nome e posição. Quem já joga em outro ${t.nome} seu aparece como sugestão ao digitar o nome.`}
         />
       ) : (
         <>

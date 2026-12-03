@@ -5,10 +5,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BarraNavegacao, type AbaNavegacao } from '@/componentes';
 import { espaco } from '@/tema/tema';
+import { useTermo } from '@/hooks/useTermo';
 
 // As três abas do app. A chave é o nome do arquivo da tela dentro de (abas).
-const ABAS: readonly AbaNavegacao<string>[] = [
-  { chave: 'index', rotulo: 'Peladas', icone: 'bola' },
+// O rótulo da primeira aba segue a palavra escolhida ("Babas" ou "Rachas").
+const abas = (inicio: string): readonly AbaNavegacao<string>[] => [
+  { chave: 'index', rotulo: inicio, icone: 'bola' },
   { chave: 'historico', rotulo: 'Histórico', icone: 'historico' },
   { chave: 'ajustes', rotulo: 'Ajustes', icone: 'ajustes' },
 ];
@@ -17,6 +19,7 @@ type PropsBarra = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>
 
 /** Troca a barra de abas padrão pela nossa barra em pílula, flutuando sobre o conteúdo. */
 function BarraAbas({ state, navigateToTab }: PropsBarra) {
+  const t = useTermo();
   const insets = useSafeAreaInsets();
   const ativa = state.routes[state.index]?.name ?? 'index';
   // A navegação identifica cada aba por uma chave interna; aqui achamos a chave pelo nome do arquivo.
@@ -26,7 +29,7 @@ function BarraAbas({ state, navigateToTab }: PropsBarra) {
   };
   return (
     <View pointerEvents="box-none" style={[styles.flutuante, { bottom: insets.bottom + espaco.lg }]}>
-      <BarraNavegacao abas={ABAS} ativa={ativa} onSelecionar={selecionar} />
+      <BarraNavegacao abas={abas(t.Nomes)} ativa={ativa} onSelecionar={selecionar} />
     </View>
   );
 }
@@ -36,9 +39,10 @@ function BarraAbas({ state, navigateToTab }: PropsBarra) {
  * a tela inicial continua sendo "/", e não "/abas".
  */
 export default function LayoutAbas() {
+  const t = useTermo();
   return (
     <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <BarraAbas {...props} />}>
-      <Tabs.Screen name="index" options={{ title: 'Peladas' }} />
+      <Tabs.Screen name="index" options={{ title: t.Nomes }} />
       <Tabs.Screen name="historico" options={{ title: 'Histórico' }} />
       <Tabs.Screen name="ajustes" options={{ title: 'Ajustes' }} />
     </Tabs>

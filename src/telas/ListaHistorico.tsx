@@ -10,6 +10,7 @@ import { agruparPorMes, descreverNumeros, destinoDoDia, ROTULO_STATUS } from '@/
 import { useDadosDaTela } from '@/hooks/useDadosDaTela';
 import { espaco } from '@/tema/tema';
 import type { StatusDiaDeJogo } from '@/tipos/modelos';
+import { useTermo } from '@/hooks/useTermo';
 
 const TOM_STATUS: Record<StatusDiaDeJogo, TomEtiqueta> = {
   presenca: 'alerta',
@@ -25,6 +26,7 @@ interface Props {
 
 /** Lista de dias de jogo agrupada por mês. Usada pela aba Histórico e pelo Histórico de uma pelada. */
 export function ListaHistorico({ idPelada }: Props) {
+  const t = useTermo();
   // null = todas as peladas.
   const [filtro, setFiltro] = useState<string | null>(null);
   const { dados } = useDadosDaTela(`historico-${idPelada ?? 'todas'}`, async (db) => ({
@@ -42,8 +44,8 @@ export function ListaHistorico({ idPelada }: Props) {
         titulo="Nenhum dia de jogo ainda"
         mensagem={
           idPelada
-            ? 'Os dias de jogo desta pelada aparecem aqui assim que você criar o primeiro.'
-            : 'Os dias de jogo de todas as peladas aparecem aqui assim que você criar o primeiro.'
+            ? `Os dias de jogo deste ${t.nome} aparecem aqui assim que você criar o primeiro.`
+            : `Os dias de jogo de todos os ${t.nomes} aparecem aqui assim que você criar o primeiro.`
         }
       />
     );

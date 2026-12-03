@@ -11,9 +11,11 @@ import { artilheiros, gerarTextoResumo, juntarNomes, maisVitorias, type PartidaR
 import { tentar } from '@/hooks/tentar';
 import { useDadosDaTela } from '@/hooks/useDadosDaTela';
 import { cores, espaco, raio, texto } from '@/tema/tema';
+import { useTermo } from '@/hooks/useTermo';
 
 /** Resumo do dia (tela 16 dos mockups): números, destaques, placares e encerramento do dia. */
 export default function ResumoDoDia() {
+  const t = useTermo();
   const { idDiaDeJogo } = useLocalSearchParams<{ idDiaDeJogo: string }>();
   const db = useSQLiteContext();
   const { dados: resumo } = useDadosDaTela(`resumo-${idDiaDeJogo}`, (banco) => obterResumoDoDia(banco, idDiaDeJogo));
@@ -51,7 +53,7 @@ export default function ResumoDoDia() {
   function confirmarEncerramento() {
     Alert.alert(
       'Encerrar o dia de jogo?',
-      'Ele sai de "em andamento" na tela da pelada. Os times, as partidas e o resumo continuam guardados.',
+      `Ele sai de "em andamento" na tela do ${t.nome}. Os times, as partidas e o resumo continuam guardados.`,
       [
         { text: 'Voltar', style: 'cancel' },
         {

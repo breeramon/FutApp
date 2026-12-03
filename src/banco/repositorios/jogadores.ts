@@ -85,7 +85,7 @@ async function garantirNomeLivre(db: Banco, idPelada: string, nome: string, igno
   const alvo = normalizar(nome);
   const repetido = jogadores.find((j) => j.idJogador !== ignorarIdJogador && normalizar(j.nome) === alvo);
   if (repetido) {
-    throw new ErroValidacao(`Já existe um "${repetido.nome}" nesta pelada. Use um sobrenome ou apelido para diferenciar.`, 'nome');
+    throw new ErroValidacao(`Já existe um "${repetido.nome}" na lista. Use um sobrenome ou apelido para diferenciar.`, 'nome');
   }
 }
 
@@ -166,7 +166,7 @@ export async function adicionarJogadorExistente(
  */
 export async function atualizarJogadorDaPelada(db: Banco, idPeladaJogador: string, dados: DadosJogador): Promise<void> {
   const atual = await obterJogadorDaPelada(db, idPeladaJogador);
-  if (!atual) throw new ErroValidacao('Esse jogador não está mais na pelada.');
+  if (!atual) throw new ErroValidacao('Esse jogador não está mais na lista.');
   const nome = validarNome(dados.nome);
   await garantirNomeLivre(db, atual.idPelada, nome, atual.idJogador);
   const agora = agoraIso();

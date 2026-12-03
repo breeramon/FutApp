@@ -2,7 +2,7 @@
 import { agoraIso, type Banco } from './comum.ts';
 
 /** Chaves usadas hoje. Novas preferências entram aqui. */
-export type ChaveConfiguracao = 'somCronometro' | 'telaLigada' | 'ultimoBackupEm';
+export type ChaveConfiguracao = 'somCronometro' | 'telaLigada' | 'ultimoBackupEm' | 'termo';
 
 export interface Preferencias {
   /** Tocar o apito quando acaba o tempo da partida. */

@@ -72,7 +72,7 @@ export function contarBackup(arquivo: ArquivoBackup): ContagemBackup {
   };
 }
 
-const ARQUIVO_INVALIDO = 'Este arquivo não é um backup do Pelada.';
+const ARQUIVO_INVALIDO = 'Este arquivo não é um backup deste app.';
 
 /**
  * Converte o texto do arquivo e confere o formato.

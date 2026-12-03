@@ -22,9 +22,11 @@ import {
 import { descreverAgenda, descreverData } from '@/dominio/agenda';
 import { useDadosDaTela } from '@/hooks/useDadosDaTela';
 import { cores, espaco, texto } from '@/tema/tema';
+import { useTermo } from '@/hooks/useTermo';
 
 /** Tela da pelada (tela 2 dos mockups): resumo, dia de jogo e atalhos. */
 export default function TelaPelada() {
+  const t = useTermo();
   const { idPelada } = useLocalSearchParams<{ idPelada: string }>();
   const { dados } = useDadosDaTela(`pelada-${idPelada}`, async (db) => {
     const pelada = await obterPelada(db, idPelada);
@@ -49,8 +51,8 @@ export default function TelaPelada() {
   if (!dados.pelada) {
     return (
       <Tela>
-        <Cabecalho titulo="Pelada" onVoltar={() => router.back()} />
-        <EstadoVazio icone="alerta" titulo="Pelada não encontrada" mensagem="Ela pode ter sido excluída." />
+        <Cabecalho titulo={t.Nome} onVoltar={() => router.back()} />
+        <EstadoVazio icone="alerta" titulo={`${t.Nome} não encontrado`} mensagem="Ele pode ter sido excluído." />
       </Tela>
     );
   }
@@ -73,7 +75,7 @@ export default function TelaPelada() {
       <Cabecalho
         titulo={pelada.nome}
         onVoltar={() => router.back()}
-        acao={<BotaoIcone icone="editar" rotulo="Editar pelada" onPress={() => irPara('editar')} />}
+        acao={<BotaoIcone icone="editar" rotulo={`Editar ${t.nome}`} onPress={() => irPara('editar')} />}
       />
 
       <View style={styles.chips}>
@@ -133,7 +135,7 @@ export default function TelaPelada() {
       </View>
 
       {semJogadores ? (
-        <Aviso mensagem="Comece cadastrando os jogadores da pelada. Você só precisa fazer isso uma vez." />
+        <Aviso mensagem={`Comece cadastrando os jogadores do ${t.nome}. Você só precisa fazer isso uma vez.`} />
       ) : null}
 
       <View style={styles.lista}>

@@ -33,7 +33,7 @@ const MODALIDADES = [
 ] as const;
 
 const ABAS = [
-  { chave: 'peladas', rotulo: 'Peladas', icone: 'bola' },
+  { chave: 'peladas', rotulo: 'Babas', icone: 'bola' },
   { chave: 'historico', rotulo: 'Histórico', icone: 'historico' },
   { chave: 'ajustes', rotulo: 'Ajustes', icone: 'ajustes' },
 ] as const;
@@ -70,7 +70,7 @@ export default function Catalogo() {
         <Botao titulo="Sem presentes suficientes" desativado />
         <View style={styles.linha}>
           <Botao titulo="Sortear ordem" icone="sortear" variante="secundario" compacto />
-          <Botao titulo="Excluir pelada" icone="excluir" variante="perigo" compacto />
+          <Botao titulo="Excluir baba" icone="excluir" variante="perigo" compacto />
         </View>
         <Botao titulo="Criar nova" icone="adicionar" variante="pequeno" />
       </Secao>
@@ -110,11 +110,11 @@ export default function Catalogo() {
       </Secao>
 
       <Secao titulo="Campos">
-        <CampoTexto rotulo="Nome da pelada" placeholder="Ex.: Fut de quinta" />
+        <CampoTexto rotulo="Nome do baba" placeholder="Ex.: Fut de quinta" />
         <CampoBusca />
         <LinhaInterruptor
           titulo="Convidado"
-          descricao="Joga só hoje. Depois você decide se ele entra na pelada."
+          descricao="Joga só hoje. Depois você decide se ele entra no baba."
           valor={convidado}
           onChange={setConvidado}
         />
