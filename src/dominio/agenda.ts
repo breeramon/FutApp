@@ -15,6 +15,41 @@ export function normalizarHorario(texto: string): string | null {
   return `${String(hora).padStart(2, '0')}:${String(minuto).padStart(2, '0')}`;
 }
 
+/**
+ * Máscara do campo de horário, aplicada a cada tecla: só aceita números e põe os ":" sozinho.
+ * Recusa o dígito que deixaria o horário impossível: hora de 00 a 23 e minuto de 00 a 59.
+ * "1930" → "19:30"; "19" → "19" (os ":" só entram no 3º número, para o apagar funcionar);
+ * "9" → "09"; "25" → "2" (não existe hora 25); "197" → "19" (minuto não começa com 7).
+ */
+export function mascararHorario(texto: string): string {
+  const digitos: string[] = [];
+  for (const d of texto.replace(/\D/g, '')) {
+    const n = Number(d);
+    const posicao = digitos.length;
+    if (posicao === 4) break;
+    if (posicao === 0 && n > 2) digitos.push('0'); // "9" vira "09": hora de um dígito só
+    if (posicao === 1 && digitos[0] === '2' && n > 3) continue; // 20 a 23
+    if (posicao === 2 && n > 5) continue; // minuto começa com 0 a 5
+    digitos.push(d);
+  }
+  const s = digitos.join('');
+  return s.length > 2 ? `${s.slice(0, 2)}:${s.slice(2)}` : s;
+}
+
+/** "19:30" → Date de hoje às 19:30 (valor inicial do relógio do celular). Sem horário válido, 19:00. */
+export function horarioParaData(horario: string | null): Date {
+  const valido = horario ? normalizarHorario(horario) : null;
+  const [h, m] = (valido ?? '19:00').split(':').map(Number);
+  const d = new Date();
+  d.setHours(h, m, 0, 0);
+  return d;
+}
+
+/** Date → "19:30". */
+export function dataParaHorario(d: Date): string {
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
 /** "Quinta, 19h" / "Quinta, 19h30" / "Quinta" / null. */
 export function descreverAgenda(diaSemana: number | null, horario: string | null): string | null {
   if (diaSemana === null) return null;

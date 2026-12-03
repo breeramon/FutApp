@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { descreverAgenda, descreverQuando, normalizarHorario, proximaData, proximaPelada } from './agenda.ts';
+import { dataParaHorario, descreverAgenda, descreverQuando, horarioParaData, mascararHorario, normalizarHorario, proximaData, proximaPelada } from './agenda.ts';
 import { normalizar } from './texto.ts';
 
 // 18/11/2026 é uma quarta-feira (getDay() = 3).
@@ -17,6 +17,28 @@ describe('agenda', () => {
     assert.equal(normalizarHorario('25:00'), null);
     assert.equal(normalizarHorario('abc'), null);
     assert.equal(normalizarHorario(''), null);
+  });
+
+  it('aplica a máscara do horário enquanto digita', () => {
+    assert.equal(mascararHorario('1930'), '19:30');
+    assert.equal(mascararHorario('19'), '19');
+    assert.equal(mascararHorario('193'), '19:3');
+    assert.equal(mascararHorario('19:30'), '19:30');
+    assert.equal(mascararHorario('19:305'), '19:30');
+    assert.equal(mascararHorario('25'), '2');
+    assert.equal(mascararHorario('24'), '2');
+    assert.equal(mascararHorario('23'), '23');
+    assert.equal(mascararHorario('0730'), '07:30');
+    assert.equal(mascararHorario('197'), '19');
+    assert.equal(mascararHorario('ab1c9'), '19');
+    assert.equal(mascararHorario('9'), '09');
+    assert.equal(mascararHorario('930'), '09:30');
+  });
+
+  it('converte horário para o relógio do celular e de volta', () => {
+    assert.equal(dataParaHorario(horarioParaData('07:05')), '07:05');
+    assert.equal(dataParaHorario(horarioParaData(null)), '19:00');
+    assert.equal(dataParaHorario(horarioParaData('19:3')), '19:00');
   });
 
   it('descreve o dia e horário da pelada', () => {

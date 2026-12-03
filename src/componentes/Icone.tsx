@@ -15,6 +15,7 @@ const ICONES = {
   excluir: { android: 'delete', ios: 'trash' },
   buscar: { android: 'search', ios: 'magnifyingglass' },
   calendario: { android: 'calendar_today', ios: 'calendar' },
+  relogio: { android: 'schedule', ios: 'clock' },
   pessoas: { android: 'group', ios: 'person.2' },
   bola: { android: 'sports_soccer', ios: 'soccerball' },
   historico: { android: 'history', ios: 'clock' },

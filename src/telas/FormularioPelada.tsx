@@ -1,11 +1,12 @@
+import DateTimePicker, { DateTimePickerAndroid, type DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { Alert, Platform, StyleSheet, Text, View } from 'react-native';
 
 import { ID_MODALIDADE } from '@/banco/migracoes';
 import { ErroValidacao } from '@/banco/repositorios/comum';
 import { listarModalidades, type DadosPelada, type ResumoPelada } from '@/banco/repositorios/peladas';
 import { Aviso, Botao, Cabecalho, CampoTexto, Carregando, Seletor, Tela } from '@/componentes';
-import { DIAS_SEMANA_CURTO, normalizarHorario } from '@/dominio/agenda';
+import { dataParaHorario, DIAS_SEMANA_CURTO, horarioParaData, mascararHorario, normalizarHorario } from '@/dominio/agenda';
 import { useDadosDaTela } from '@/hooks/useDadosDaTela';
 import { tentar } from '@/hooks/tentar';
 import { cores, espaco, texto } from '@/tema/tema';
@@ -38,7 +39,7 @@ export function FormularioPelada({ inicial, onSalvar, onVoltar, onExcluir }: Pro
   async function salvar() {
     const horarioNormalizado = dia === SEM_DIA ? null : normalizarHorario(horario);
     if (dia !== SEM_DIA && horario.trim() && !horarioNormalizado) {
-      setErros({ horario: 'Use o formato 19:00.' });
+      setErros({ horario: 'Complete o horário, por exemplo 19:30.' });
       return;
     }
     setSalvando(true);
@@ -115,14 +116,13 @@ export function FormularioPelada({ inicial, onSalvar, onVoltar, onExcluir }: Pro
           </View>
 
           {dia !== SEM_DIA ? (
-            <CampoTexto
-              rotulo="Horário"
-              placeholder="19:00"
-              value={horario}
-              onChangeText={setHorario}
+            <CampoHorario
+              valor={horario}
+              onChange={(v) => {
+                setHorario(v);
+                setErros((e) => ({ ...e, horario: undefined }));
+              }}
               erro={erros.horario}
-              keyboardType="numbers-and-punctuation"
-              maxLength={5}
             />
           ) : null}
 
@@ -135,7 +135,59 @@ export function FormularioPelada({ inicial, onSalvar, onVoltar, onExcluir }: Pro
   );
 }
 
+interface CampoHorarioProps {
+  valor: string;
+  onChange: (horario: string) => void;
+  erro?: string;
+}
+
+/**
+ * Horário da pelada: digitado com máscara (só números, os ":" entram sozinhos, hora até 23 e minuto até 59)
+ * ou escolhido no relógio do próprio celular, como o calendário do dia de jogo.
+ */
+function CampoHorario({ valor, onChange, erro }: CampoHorarioProps) {
+  const [relogioIos, setRelogioIos] = useState(false);
+
+  function aoEscolher(evento: DateTimePickerEvent, escolhido?: Date) {
+    if (Platform.OS !== 'ios') setRelogioIos(false);
+    if (evento.type === 'set' && escolhido) onChange(dataParaHorario(escolhido));
+  }
+
+  function abrirRelogio() {
+    if (Platform.OS === 'android') {
+      DateTimePickerAndroid.open({ value: horarioParaData(valor), mode: 'time', is24Hour: true, onChange: aoEscolher });
+    } else {
+      setRelogioIos((aberto) => !aberto);
+    }
+  }
+
+  return (
+    <View style={styles.grupo}>
+      <View style={styles.linhaHorario}>
+        <View style={styles.flex}>
+          <CampoTexto
+            rotulo="Horário"
+            placeholder="00:00"
+            value={valor}
+            onChangeText={(t) => onChange(mascararHorario(t))}
+            keyboardType="number-pad"
+            maxLength={5}
+          />
+        </View>
+        <Botao titulo="Relógio" icone="relogio" variante="secundario" onPress={abrirRelogio} />
+      </View>
+      {erro ? <Text style={styles.erro}>{erro}</Text> : null}
+      {Platform.OS === 'ios' && relogioIos ? (
+        <DateTimePicker value={horarioParaData(valor)} mode="time" display="spinner" locale="pt-BR" onChange={aoEscolher} />
+      ) : null}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  linhaHorario: { flexDirection: 'row', alignItems: 'flex-end', gap: espaco.sm },
+  flex: { flex: 1 },
+  erro: { fontSize: 13, color: cores.perigo },
   campos: { gap: espaco.xxl },
   grupo: { gap: espaco.sm },
   opcional: { fontWeight: '400', color: cores.textoSecundario },
