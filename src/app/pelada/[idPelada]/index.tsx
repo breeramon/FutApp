@@ -56,7 +56,7 @@ export default function TelaPelada() {
   }
 
   const { pelada, diaEmAberto, times, totalRestricoes } = dados;
-  const irPara = (tela: 'editar' | 'jogadores' | 'novo-jogo' | 'restricoes') =>
+  const irPara = (tela: 'editar' | 'jogadores' | 'novo-jogo' | 'restricoes' | 'historico') =>
     router.push({ pathname: `/pelada/[idPelada]/${tela}`, params: { idPelada } });
   const continuar = () => {
     if (!diaEmAberto) return;
@@ -143,7 +143,7 @@ export default function TelaPelada() {
           detalhe={totalRestricoes === 0 ? 'Nenhuma' : totalRestricoes === 1 ? '1 regra' : `${totalRestricoes} regras`}
           onPress={() => irPara('restricoes')}
         />
-        <ItemLista titulo="Histórico" detalhe="Em breve" />
+        <ItemLista titulo="Histórico" onPress={() => irPara('historico')} />
       </View>
     </Tela>
   );

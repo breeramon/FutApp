@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import { useKeepAwake } from 'expo-keep-awake';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, Vibration, View } from 'react-native';
@@ -39,7 +40,9 @@ import {
   pausar,
   type EstadoCronometro,
 } from '@/dominio/cronometro';
+import { lerPreferencias } from '@/banco/repositorios/configuracoes';
 import { descreverRegras } from '@/dominio/rodizio';
+import { useApito } from '@/hooks/useApito';
 import { tentar } from '@/hooks/tentar';
 import { useDadosDaTela } from '@/hooks/useDadosDaTela';
 import { cores, espaco, raio, texto } from '@/tema/tema';
@@ -172,6 +175,12 @@ interface PropsAndamento {
   onMudou: () => void;
 }
 
+/** Enquanto está na tela, impede o celular de apagar a tela. Ao sair (ou desligar a opção), volta ao normal. */
+function ManterTelaLigada() {
+  useKeepAwake('partida');
+  return null;
+}
+
 function PartidaEmAndamento({ estado, partida, onMudou }: PropsAndamento) {
   const db = useSQLiteContext();
   const [cronometro, setCronometroLocal] = useState<EstadoCronometro>(() => lerCronometro(partida.idPartida));
@@ -180,6 +189,9 @@ function PartidaEmAndamento({ estado, partida, onMudou }: PropsAndamento) {
   const [contra, setContra] = useState(false);
   const [encerrando, setEncerrando] = useState(false);
   const avisouTempo = useRef(false);
+  // Preferências da tela Ajustes: apito no fim do tempo e tela sempre ligada.
+  const { dados: preferencias } = useDadosDaTela('preferencias-partida', lerPreferencias);
+  const tocarApito = useApito();
 
   const rodando = cronometro.rodandoDesde !== null;
   const decorrido = decorridoMs(cronometro, agora);
@@ -203,6 +215,7 @@ function PartidaEmAndamento({ estado, partida, onMudou }: PropsAndamento) {
     if (!limiteMs || avisouTempo.current || decorrido < limiteMs) return;
     avisouTempo.current = true;
     Vibration.vibrate([0, 600, 300, 600, 300, 600]);
+    if (preferencias?.somCronometro !== false) tocarApito();
     Alert.alert('Tempo esgotado', `Acabaram os ${estado.limiteMinutos} minutos da partida ${partida.numero}.`, [
       { text: 'Continuar jogando', style: 'cancel' },
       { text: 'Encerrar partida', onPress: confirmarEncerramento },
@@ -300,6 +313,7 @@ function PartidaEmAndamento({ estado, partida, onMudou }: PropsAndamento) {
         <Botao titulo="Encerrar partida" variante="escuro" onPress={confirmarEncerramento} carregando={encerrando} />
       }
     >
+      {preferencias?.telaLigada ? <ManterTelaLigada /> : null}
       <Cabecalho
         titulo={`Partida ${partida.numero}`}
         subtitulo={descreverRegras(estado)}
@@ -357,7 +371,7 @@ function PartidaEmAndamento({ estado, partida, onMudou }: PropsAndamento) {
           </View>
           {limiteMs ? (
             <Text style={[texto.apoio, styles.centro]}>
-              {decorrido < limiteMs ? `Faltam ${formatarTempo(limiteMs - decorrido)} · vibra no fim` : 'Tempo esgotado'}
+              {decorrido < limiteMs ? `Faltam ${formatarTempo(limiteMs - decorrido)} · avisa no fim` : 'Tempo esgotado'}
             </Text>
           ) : null}
         </Card>

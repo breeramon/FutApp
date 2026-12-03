@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Alert, Share, StyleSheet, Text, View } from 'react-native';
 
 import { encerrarDiaDeJogo, obterResumoDoDia } from '@/banco/repositorios/partidas';
-import { Aviso, BolaCor, Botao, Cabecalho, Card, Carregando, EstadoVazio, Tela, TituloSecao } from '@/componentes';
+import { Aviso, BolaCor, Botao, BotaoIcone, Cabecalho, Card, Carregando, EstadoVazio, Tela, TituloSecao } from '@/componentes';
 import { descreverData } from '@/dominio/agenda';
 import { artilheiros, gerarTextoResumo, juntarNomes, maisVitorias, type PartidaResumo } from '@/dominio/resumo';
 import { tentar } from '@/hooks/tentar';
@@ -101,6 +101,13 @@ export default function ResumoDoDia() {
         titulo="Resumo do dia"
         subtitulo={`${dia.nomePelada} · ${dia.nomeModalidade} · ${descreverData(dia.data, new Date())}`}
         onVoltar={() => router.back()}
+        acao={
+          <BotaoIcone
+            icone="pessoas"
+            rotulo="Ver times"
+            onPress={() => router.push({ pathname: '/jogo/[idDiaDeJogo]/times', params: { idDiaDeJogo } })}
+          />
+        }
       />
 
       <View style={styles.conteudo}>
