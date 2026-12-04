@@ -39,7 +39,7 @@ export function AberturaCapa({ onFim }: { onFim: () => void }) {
         accessibilityRole="button"
         accessibilityLabel="FutSort. Toque para entrar."
       >
-        <Image source={CAPA} style={StyleSheet.absoluteFill} resizeMode="cover" />
+        <Image source={CAPA} style={styles.imagem} resizeMode="cover" />
       </Pressable>
     </Animated.View>
   );
@@ -47,4 +47,7 @@ export function AberturaCapa({ onFim }: { onFim: () => void }) {
 
 const styles = StyleSheet.create({
   fundo: { backgroundColor: '#000', zIndex: 10 },
+  // Largura e altura explícitas: sem elas, uma imagem do projeto (require) assume o tamanho do arquivo
+  // (1080 × 2700) e passa por cima do absoluteFill, ficando enorme e cortada.
+  imagem: { width: '100%', height: '100%' },
 });
