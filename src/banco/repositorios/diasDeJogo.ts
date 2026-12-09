@@ -62,6 +62,36 @@ function validar(dados: DadosDiaDeJogo) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dados.data)) throw new ErroValidacao('Data inválida.', 'data');
 }
 
+export const MENSAGEM_DIA_ENCERRADO = 'Este dia de jogo já foi encerrado e fica só para consulta.';
+
+/** O que está sendo alterado: o dia, ou um time, partida ou gol dele. */
+export type AlvoDoDia = { idDiaDeJogo: string } | { idTime: string } | { idPartida: string } | { idGol: string };
+
+/**
+ * Recusa qualquer alteração num dia de jogo encerrado (ele vira só consulta).
+ * Chamada no começo de toda função que muda presença, times, partidas ou gols.
+ */
+export async function exigirDiaNaoEncerrado(db: Banco, alvo: AlvoDoDia): Promise<void> {
+  let sql: string;
+  let id: string;
+  if ('idDiaDeJogo' in alvo) {
+    sql = 'SELECT status FROM DiaDeJogo WHERE idDiaDeJogo = ?';
+    id = alvo.idDiaDeJogo;
+  } else if ('idTime' in alvo) {
+    sql = 'SELECT d.status FROM DiaDeJogo d JOIN Time t ON t.idDiaDeJogo = d.idDiaDeJogo WHERE t.idTime = ?';
+    id = alvo.idTime;
+  } else if ('idPartida' in alvo) {
+    sql = 'SELECT d.status FROM DiaDeJogo d JOIN Partida p ON p.idDiaDeJogo = d.idDiaDeJogo WHERE p.idPartida = ?';
+    id = alvo.idPartida;
+  } else {
+    sql = `SELECT d.status FROM DiaDeJogo d JOIN Partida p ON p.idDiaDeJogo = d.idDiaDeJogo
+           JOIN Gol g ON g.idPartida = p.idPartida WHERE g.idGol = ?`;
+    id = alvo.idGol;
+  }
+  const linha = await db.getFirstAsync<{ status: StatusDiaDeJogo }>(sql, id);
+  if (linha?.status === 'encerrado') throw new ErroValidacao(MENSAGEM_DIA_ENCERRADO);
+}
+
 export async function criarDiaDeJogo(db: Banco, idPelada: string, dados: DadosDiaDeJogo): Promise<string> {
   validar(dados);
   const idDiaDeJogo = gerarId();
@@ -78,6 +108,7 @@ export async function criarDiaDeJogo(db: Banco, idPelada: string, dados: DadosDi
 
 /** Muda modalidade, quantidade de times ou data. Os times já sorteados continuam até um novo sorteio. */
 export async function atualizarDiaDeJogo(db: Banco, idDiaDeJogo: string, dados: DadosDiaDeJogo): Promise<void> {
+  await exigirDiaNaoEncerrado(db, { idDiaDeJogo });
   validar(dados);
   await db.runAsync(
     'UPDATE DiaDeJogo SET idModalidade = ?, quantidadeTimes = ?, data = ?, atualizadoEm = ? WHERE idDiaDeJogo = ?',
@@ -132,6 +163,7 @@ export async function definirPresenca(
   presente: boolean,
   origem: OrigemPresenca = 'manual',
 ): Promise<void> {
+  await exigirDiaNaoEncerrado(db, { idDiaDeJogo });
   const agora = agoraIso();
   if (!presente) {
     await db.runAsync(
@@ -170,6 +202,7 @@ export async function definirPresenca(
 
 /** Marca vários de uma vez (lista do WhatsApp), numa transação só. */
 export async function marcarPresentes(db: Banco, idDiaDeJogo: string, idsJogadores: readonly string[], origem: OrigemPresenca): Promise<void> {
+  await exigirDiaNaoEncerrado(db, { idDiaDeJogo });
   await db.withTransactionAsync(async () => {
     for (const id of new Set(idsJogadores)) await definirPresenca(db, idDiaDeJogo, id, true, origem);
   });
@@ -177,6 +210,7 @@ export async function marcarPresentes(db: Banco, idDiaDeJogo: string, idsJogador
 
 /** Marca ou desmarca todos os jogadores da pelada. */
 export async function definirTodos(db: Banco, idDiaDeJogo: string, presente: boolean): Promise<void> {
+  await exigirDiaNaoEncerrado(db, { idDiaDeJogo });
   const lista = await listarPresenca(db, idDiaDeJogo);
   await db.withTransactionAsync(async () => {
     for (const j of lista) await definirPresenca(db, idDiaDeJogo, j.idJogador, presente);

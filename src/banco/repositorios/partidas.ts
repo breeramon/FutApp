@@ -5,7 +5,7 @@ import type { Posicao, RegraRodizio } from '../../tipos/modelos';
 import { proximaRodada } from '../../dominio/rodizio.ts';
 import { gerarId } from '../id.ts';
 import { agoraIso, ErroValidacao, type Banco } from './comum.ts';
-import { obterDiaDeJogo, type ResumoDiaDeJogo } from './diasDeJogo.ts';
+import { exigirDiaNaoEncerrado, obterDiaDeJogo, type ResumoDiaDeJogo } from './diasDeJogo.ts';
 
 export interface TimeNaPartida {
   idTime: string;
@@ -206,6 +206,7 @@ async function gravarCampoEFila(db: Banco, emCampo: readonly string[], fila: rea
  * Só pode ser mudada entre as partidas.
  */
 export async function definirOrdemDosTimes(db: Banco, idDiaDeJogo: string, idsNaOrdem: readonly string[]): Promise<void> {
+  await exigirDiaNaoEncerrado(db, { idDiaDeJogo });
   await exigirSemPartidaAberta(db, idDiaDeJogo);
   const times = await listarTimes(db, idDiaDeJogo);
   const validos = new Set(times.map((t) => t.idTime));
@@ -216,6 +217,7 @@ export async function definirOrdemDosTimes(db: Banco, idDiaDeJogo: string, idsNa
 }
 
 export async function salvarRegrasRodizio(db: Banco, idDiaDeJogo: string, regras: RegrasRodizio): Promise<void> {
+  await exigirDiaNaoEncerrado(db, { idDiaDeJogo });
   for (const [valor, nome] of [
     [regras.limiteGols, 'gols'],
     [regras.limiteMinutos, 'minutos'],
@@ -236,6 +238,7 @@ export async function salvarRegrasRodizio(db: Banco, idDiaDeJogo: string, regras
 
 /** Começa a próxima partida com os dois times que estão em campo. Devolve o id da partida. */
 export async function iniciarPartida(db: Banco, idDiaDeJogo: string): Promise<string> {
+  await exigirDiaNaoEncerrado(db, { idDiaDeJogo });
   await exigirSemPartidaAberta(db, idDiaDeJogo);
   const dia = await obterDiaDeJogo(db, idDiaDeJogo);
   if (!dia) throw new ErroValidacao('Esse dia de jogo não existe mais.');
@@ -289,6 +292,7 @@ export async function registrarGol(
   contra: boolean,
   momentoSegundos: number,
 ): Promise<void> {
+  await exigirDiaNaoEncerrado(db, { idPartida });
   const p = await exigirPartidaAberta(db, idPartida);
   if (idTime !== p.idTimeA && idTime !== p.idTimeB) throw new ErroValidacao('Esse time não está nesta partida.');
   await db.runAsync(
@@ -304,6 +308,7 @@ export async function registrarGol(
 
 /** Desfaz um gol marcado por engano (exclusão lógica). */
 export async function removerGol(db: Banco, idGol: string): Promise<void> {
+  await exigirDiaNaoEncerrado(db, { idGol });
   const agora = agoraIso();
   await db.runAsync('UPDATE Gol SET excluidoEm = ?, atualizadoEm = ? WHERE idGol = ?', agora, agora, idGol);
 }
@@ -313,6 +318,7 @@ export async function removerGol(db: Banco, idGol: string): Promise<void> {
  * @param ficaNoEmpate só no empate com "ganhou fica": o time que continua (null = os dois saem).
  */
 export async function encerrarPartida(db: Banco, idPartida: string, ficaNoEmpate: string | null = null): Promise<void> {
+  await exigirDiaNaoEncerrado(db, { idPartida });
   const p = await exigirPartidaAberta(db, idPartida);
   const placar = await db.getFirstAsync<{ golsA: number; golsB: number }>(
     `SELECT COALESCE(SUM(idTime = ?), 0) AS golsA, COALESCE(SUM(idTime = ?), 0) AS golsB
@@ -351,6 +357,7 @@ export async function encerrarPartida(db: Banco, idPartida: string, ficaNoEmpate
 
 /** Cancela a partida em andamento (ex.: começou por engano). Os gols dela somem junto. */
 export async function cancelarPartida(db: Banco, idPartida: string): Promise<void> {
+  await exigirDiaNaoEncerrado(db, { idPartida });
   await exigirPartidaAberta(db, idPartida);
   const agora = agoraIso();
   await db.withTransactionAsync(async () => {

@@ -6,7 +6,7 @@ import { ordenarPorPosicao, sortearOrdemGoleiro, sortearTimes } from '../../sort
 import { compararNomes, limparNome } from '../../dominio/texto.ts';
 import { gerarId } from '../id.ts';
 import { agoraIso, ErroValidacao, type Banco } from './comum.ts';
-import { listarPresenca, obterDiaDeJogo, type ResumoDiaDeJogo } from './diasDeJogo.ts';
+import { exigirDiaNaoEncerrado, listarPresenca, MENSAGEM_DIA_ENCERRADO, obterDiaDeJogo, type ResumoDiaDeJogo } from './diasDeJogo.ts';
 import { listarRestricoes } from './restricoes.ts';
 
 export interface JogadorEscalado {
@@ -46,7 +46,7 @@ export interface ResultadoDoDia {
  */
 async function motivoSemRessorteio(db: Banco, dia: ResumoDiaDeJogo): Promise<string | null> {
   if (dia.status === 'encerrado') {
-    return 'Este dia de jogo já foi encerrado, então os times não podem mais ser sorteados de novo.';
+    return MENSAGEM_DIA_ENCERRADO;
   }
   const partidas = await db.getFirstAsync<{ total: number }>(
     'SELECT COUNT(*) AS total FROM Partida WHERE idDiaDeJogo = ? AND excluidoEm IS NULL',
@@ -244,6 +244,7 @@ export async function moverJogador(
   idTimeDestino: string | null,
   idJogadorTroca?: string,
 ): Promise<void> {
+  await exigirDiaNaoEncerrado(db, { idDiaDeJogo });
   const dia = await exigirDia(db, idDiaDeJogo);
   const origem = await db.getFirstAsync<{ idTime: string | null }>(
     'SELECT idTime FROM Escalacao WHERE idDiaDeJogo = ? AND idJogador = ?',
@@ -287,6 +288,7 @@ export async function moverJogador(
 }
 
 export async function atualizarTime(db: Banco, idTime: string, dados: DadosTime): Promise<void> {
+  await exigirDiaNaoEncerrado(db, { idTime });
   const nome = limparNome(dados.nome);
   if (!nome) throw new ErroValidacao('Dê um nome para o time.', 'nome');
   if (nome.length > 20) throw new ErroValidacao('Use um nome com até 20 letras.', 'nome');
@@ -308,6 +310,7 @@ export async function atualizarTime(db: Banco, idTime: string, dados: DadosTime)
 
 /** Grava a ordem do gol na sequência recebida (ids dos jogadores). */
 export async function definirOrdemGoleiro(db: Banco, idTime: string, idsJogadores: readonly string[]): Promise<void> {
+  await exigirDiaNaoEncerrado(db, { idTime });
   await db.withTransactionAsync(async () => {
     for (const [i, idJogador] of idsJogadores.entries()) {
       await db.runAsync('UPDATE Escalacao SET ordemGoleiro = ? WHERE idTime = ? AND idJogador = ?', i + 1, idTime, idJogador);
@@ -317,6 +320,7 @@ export async function definirOrdemGoleiro(db: Banco, idTime: string, idsJogadore
 
 /** Botão "Sortear ordem": embaralha quem vai para o gol primeiro. */
 export async function sortearNovaOrdemGoleiro(db: Banco, idTime: string, aleatorio?: () => number): Promise<void> {
+  await exigirDiaNaoEncerrado(db, { idTime });
   const membros = await db.getAllAsync<{ idJogador: string; nome: string; posicao: Posicao }>(
     'SELECT e.idJogador, j.nome, \'MEI\' AS posicao FROM Escalacao e JOIN Jogador j ON j.idJogador = e.idJogador WHERE e.idTime = ?',
     idTime,

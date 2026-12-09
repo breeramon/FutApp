@@ -18,7 +18,7 @@ import {
   salvarApelido,
 } from './diasDeJogo.ts';
 import { adicionarJogadorNovo, listarJogadoresDaPelada, removerJogadorDaPelada } from './jogadores.ts';
-import { encerrarDiaDeJogo } from './partidas.ts';
+import { encerrarDiaDeJogo, iniciarPartida } from './partidas.ts';
 import { criarPelada } from './peladas.ts';
 import { criarRestricao, listarRestricoes, removerRestricao } from './restricoes.ts';
 import { atualizarTime, moverJogador, obterResultado, realizarSorteio } from './sorteios.ts';
@@ -151,6 +151,27 @@ describe('sorteio gravado', () => {
     await encerrarDiaDeJogo(db, idDia);
     assert.match((await obterResultado(db, idDia))?.motivoSemRessorteio ?? '', /já foi encerrado/);
     await assert.rejects(realizarSorteio(db, idDia), /já foi encerrado/);
+  });
+
+  it('dia encerrado fica só para consulta: presença, times e partidas não mudam mais', async () => {
+    const idDia = await novoDia();
+    await marcar(idDia, 20);
+    await realizarSorteio(db, idDia, geradorComSemente(1));
+    const r = (await obterResultado(db, idDia))!;
+    const time = r.times[0];
+    const jogador = time.jogadores[0];
+    await encerrarDiaDeJogo(db, idDia);
+    await assert.rejects(definirPresenca(db, idDia, jogador.idJogador, false), /só para consulta/);
+    await assert.rejects(definirTodos(db, idDia, false), /só para consulta/);
+    await assert.rejects(moverJogador(db, idDia, jogador.idJogador, r.times[1].idTime), /só para consulta/);
+    await assert.rejects(
+      atualizarTime(db, time.idTime, { nome: 'Outro', cor: time.cor, trocaGoleiro: 'partida', trocaGoleiroMinutos: null }),
+      /só para consulta/,
+    );
+    await assert.rejects(iniciarPartida(db, idDia), /só para consulta/);
+    // Nada mudou: o jogador continua no mesmo time.
+    const depois = (await obterResultado(db, idDia))!;
+    assert.ok(depois.times[0].jogadores.some((j) => j.idJogador === jogador.idJogador));
   });
 
   it('recusa sortear com menos presentes que times', async () => {

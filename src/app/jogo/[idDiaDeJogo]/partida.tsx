@@ -16,6 +16,7 @@ import {
   type TimeNaPartida,
 } from '@/banco/repositorios/partidas';
 import {
+  Aviso,
   BolaCor,
   Botao,
   BotaoIcone,
@@ -107,6 +108,7 @@ export default function Partidas() {
       <Cabecalho titulo="Partidas" subtitulo={descreverRegras(estado)} onVoltar={() => router.back()} />
 
       <View style={styles.conteudo}>
+        {encerrado ? <Aviso mensagem="Este dia de jogo já foi encerrado e fica só para consulta." /> : null}
         {encerrado ? null : (
           <Card style={styles.proxima}>
             <Text style={texto.apoio}>Próxima partida</Text>
@@ -124,7 +126,7 @@ export default function Partidas() {
         )}
 
         <View>
-          <ItemLista titulo="Fila e regras" detalhe={encerrado ? undefined : 'Mudar'} onPress={() => irPara('fila')} />
+          {encerrado ? null : <ItemLista titulo="Fila e regras" detalhe="Mudar" onPress={() => irPara('fila')} />}
           <ItemLista titulo="Resumo do dia" onPress={() => irPara('resumo')} />
         </View>
 

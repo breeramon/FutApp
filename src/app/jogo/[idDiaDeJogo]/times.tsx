@@ -49,9 +49,12 @@ export default function TimesSorteados() {
   }
 
   const { dia, times, reservas } = resultado;
-  const avisos = lerAvisos(idDiaDeJogo);
+  // Dia encerrado: a tela vira só consulta (sem ressortear, mover, editar ou mexer na presença).
+  const somenteConsulta = dia.status === 'encerrado';
+  const avisos = somenteConsulta ? [] : lerAvisos(idDiaDeJogo);
   const sinalizados = times.filter((t) => !t.completo || t.semGoleiro);
   const mover = (idJogador: string) =>
+    somenteConsulta ||
     router.push({ pathname: '/jogo/[idDiaDeJogo]/mover/[idJogador]', params: { idDiaDeJogo, idJogador } });
 
   async function ressortear() {
@@ -101,17 +104,19 @@ export default function TimesSorteados() {
         subtitulo={`${dia.nomeModalidade} · ${descreverData(dia.data, new Date())} · ${dia.totalPresentes} presentes`}
         onVoltar={() => router.back()}
         acao={
-          <BotaoIcone
-            icone="pessoas"
-            rotulo="Editar presença"
-            onPress={() => router.push({ pathname: '/jogo/[idDiaDeJogo]/presenca', params: { idDiaDeJogo } })}
-          />
+          somenteConsulta ? undefined : (
+            <BotaoIcone
+              icone="pessoas"
+              rotulo="Editar presença"
+              onPress={() => router.push({ pathname: '/jogo/[idDiaDeJogo]/presenca', params: { idDiaDeJogo } })}
+            />
+          )
         }
       />
 
       <View style={styles.conteudo}>
         {resultado.motivoSemRessorteio ? <Aviso mensagem={resultado.motivoSemRessorteio} /> : null}
-        {sinalizados.length > 0 ? <Aviso tom="alerta" mensagem={descreverSinalizacoes(sinalizados)} /> : null}
+        {sinalizados.length > 0 && !somenteConsulta ? <Aviso tom="alerta" mensagem={descreverSinalizacoes(sinalizados)} /> : null}
         {avisos.map((a, i) => (
           <Aviso key={`${i}-${a}`} tom="alerta" mensagem={a} />
         ))}
@@ -120,6 +125,7 @@ export default function TimesSorteados() {
           <CardTime
             key={t.idTime}
             time={t}
+            somenteConsulta={somenteConsulta}
             onEditar={() =>
               router.push({ pathname: '/jogo/[idDiaDeJogo]/time/[idTime]', params: { idDiaDeJogo, idTime: t.idTime } })
             }
@@ -136,11 +142,13 @@ export default function TimesSorteados() {
         {reservas.length > 0 ? (
           <Card style={styles.card}>
             <Text style={texto.tituloSecao}>Reservas</Text>
-            <ListaJogadores jogadores={reservas} onMover={mover} />
+            <ListaJogadores jogadores={reservas} onMover={mover} somenteConsulta={somenteConsulta} />
           </Card>
         ) : null}
 
-        <Text style={[texto.apoio, styles.centro]}>Toque em um jogador para trocá-lo de time.</Text>
+        {somenteConsulta ? null : (
+          <Text style={[texto.apoio, styles.centro]}>Toque em um jogador para trocá-lo de time.</Text>
+        )}
       </View>
     </Tela>
   );
@@ -167,11 +175,12 @@ const REGRA_GOLEIRO: Record<TimeDoDia['trocaGoleiro'], (minutos: number | null) 
 interface CardTimeProps {
   time: TimeDoDia;
   onEditar: () => void;
-  onMover: (idJogador: string) => void;
+  onMover: (idJogador: string) => unknown;
   onSortearOrdem: () => Promise<unknown>;
+  somenteConsulta: boolean;
 }
 
-function CardTime({ time, onEditar, onMover, onSortearOrdem }: CardTimeProps) {
+function CardTime({ time, onEditar, onMover, onSortearOrdem, somenteConsulta }: CardTimeProps) {
   return (
     <Card style={styles.card}>
       <View style={styles.cabecalhoTime}>
@@ -182,7 +191,9 @@ function CardTime({ time, onEditar, onMover, onSortearOrdem }: CardTimeProps) {
         <Text style={styles.contagem}>
           {time.jogadores.length}/{time.vagas}
         </Text>
-        <BotaoIcone icone="editar" rotulo={`Editar ${time.nome}`} tamanho={36} onPress={onEditar} />
+        {somenteConsulta ? null : (
+          <BotaoIcone icone="editar" rotulo={`Editar ${time.nome}`} tamanho={36} onPress={onEditar} />
+        )}
       </View>
 
       {!time.completo || time.semGoleiro ? (
@@ -192,7 +203,7 @@ function CardTime({ time, onEditar, onMover, onSortearOrdem }: CardTimeProps) {
         </View>
       ) : null}
 
-      <ListaJogadores jogadores={time.jogadores} onMover={onMover} />
+      <ListaJogadores jogadores={time.jogadores} onMover={onMover} somenteConsulta={somenteConsulta} />
 
       {time.semGoleiro && time.ordemGoleiro.length > 0 ? (
         <View style={styles.ordemGol}>
@@ -204,7 +215,9 @@ function CardTime({ time, onEditar, onMover, onSortearOrdem }: CardTimeProps) {
           </Text>
           <View style={styles.linhaOrdem}>
             <Text style={[texto.apoio, styles.flex]}>{REGRA_GOLEIRO[time.trocaGoleiro](time.trocaGoleiroMinutos)}</Text>
-            <Botao titulo="Sortear ordem" icone="sortear" variante="secundario" compacto onPress={onSortearOrdem} />
+            {somenteConsulta ? null : (
+              <Botao titulo="Sortear ordem" icone="sortear" variante="secundario" compacto onPress={onSortearOrdem} />
+            )}
           </View>
         </View>
       ) : null}
@@ -212,22 +225,31 @@ function CardTime({ time, onEditar, onMover, onSortearOrdem }: CardTimeProps) {
   );
 }
 
-function ListaJogadores({ jogadores, onMover }: { jogadores: JogadorEscalado[]; onMover: (idJogador: string) => void }) {
+function ListaJogadores({
+  jogadores,
+  onMover,
+  somenteConsulta,
+}: {
+  jogadores: JogadorEscalado[];
+  onMover: (idJogador: string) => unknown;
+  somenteConsulta: boolean;
+}) {
   return (
     <View>
       {jogadores.map((j) => (
         <Pressable
           key={j.idJogador}
           onPress={() => onMover(j.idJogador)}
-          accessibilityRole="button"
-          accessibilityLabel={`${j.nome}. Toque para trocar de time.`}
+          disabled={somenteConsulta}
+          accessibilityRole={somenteConsulta ? 'text' : 'button'}
+          accessibilityLabel={somenteConsulta ? j.nome : `${j.nome}. Toque para trocar de time.`}
           style={({ pressed }) => [styles.jogador, pressed && { backgroundColor: cores.superficieAlt }]}
         >
           <EtiquetaPosicao posicao={j.posicao} />
           <Text style={[texto.corpoForte, styles.flex]} numberOfLines={1}>
             {j.nome}
           </Text>
-          <Icone nome="trocar" tamanho={18} cor={cores.iconeSuave} />
+          {somenteConsulta ? null : <Icone nome="trocar" tamanho={18} cor={cores.iconeSuave} />}
         </Pressable>
       ))}
     </View>
