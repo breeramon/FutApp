@@ -15,8 +15,12 @@ export interface ResumoPelada {
   jogadoresPorTime: number;
   diaSemana: number | null;
   horario: string | null;
+  /** Jogadores fixos (sem convidados). */
   totalJogadores: number;
+  /** Goleiros entre os fixos. */
   totalGoleiros: number;
+  /** Convidados ainda na lista (não foram removidos nem efetivados). */
+  totalConvidados: number;
 }
 
 export interface DadosPelada {
@@ -26,16 +30,18 @@ export interface DadosPelada {
   horario: string | null;
 }
 
-// Convidados não contam no total da pelada: eles só jogam no dia em que foram adicionados.
+// Convidados não entram em totalJogadores nem em totalGoleiros (eles só jogam no dia em que foram
+// adicionados); são contados à parte, em totalConvidados.
 const SELECT_RESUMO = `
   SELECT p.idPelada, p.nome, p.idModalidadePadrao, p.diaSemana, p.horario,
          m.nome AS nomeModalidade, m.codigo AS codigoModalidade, m.jogadoresPorTime,
-         COUNT(pj.idPeladaJogador) AS totalJogadores,
-         COALESCE(SUM(pj.posicao = 'GOL'), 0) AS totalGoleiros
+         COALESCE(SUM(pj.convidado = 0), 0) AS totalJogadores,
+         COALESCE(SUM(pj.convidado = 0 AND pj.posicao = 'GOL'), 0) AS totalGoleiros,
+         COALESCE(SUM(pj.convidado = 1), 0) AS totalConvidados
   FROM Pelada p
   JOIN Modalidade m ON m.idModalidade = p.idModalidadePadrao
   LEFT JOIN PeladaJogador pj
-    ON pj.idPelada = p.idPelada AND pj.excluidoEm IS NULL AND pj.convidado = 0
+    ON pj.idPelada = p.idPelada AND pj.excluidoEm IS NULL
   WHERE p.excluidoEm IS NULL`;
 
 export async function listarModalidades(db: Banco): Promise<Modalidade[]> {

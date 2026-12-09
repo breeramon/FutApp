@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { dataParaHorario, descreverAgenda, descreverQuando, horarioParaData, mascararHorario, normalizarHorario, proximaData, proximaPelada } from './agenda.ts';
-import { normalizar } from './texto.ts';
+import { normalizar, descreverJogadores, descreverJogadoresCurto } from './texto.ts';
 
 // 18/11/2026 é uma quarta-feira (getDay() = 3).
 const quarta15h = new Date(2026, 10, 18, 15, 0);
@@ -69,5 +69,16 @@ describe('agenda', () => {
   it('normaliza nomes para comparação', () => {
     assert.equal(normalizar('  José   da Silva '), 'jose da silva');
     assert.equal(normalizar('JOÃO'), normalizar('joao'));
+  });
+});
+
+describe('contagem de jogadores', () => {
+  it('mostra os convidados à parte só quando houver', () => {
+    assert.equal(descreverJogadores(19, 0), '19 jogadores');
+    assert.equal(descreverJogadores(1, 0), '1 jogador');
+    assert.equal(descreverJogadores(19, 1), '19 jogadores + 1 convidado');
+    assert.equal(descreverJogadores(19, 2), '19 jogadores + 2 convidados');
+    assert.equal(descreverJogadoresCurto(19, 0), '19');
+    assert.equal(descreverJogadoresCurto(19, 1), '19 + 1 convidado');
   });
 });

@@ -20,6 +20,7 @@ import {
   TituloSecao,
 } from '@/componentes';
 import { descreverAgenda, descreverData } from '@/dominio/agenda';
+import { descreverJogadores, descreverJogadoresCurto } from '@/dominio/texto';
 import { useDadosDaTela } from '@/hooks/useDadosDaTela';
 import { cores, espaco, texto } from '@/tema/tema';
 import { useTermo } from '@/hooks/useTermo';
@@ -80,7 +81,7 @@ export default function TelaPelada() {
 
       <View style={styles.chips}>
         <Chip rotulo={pelada.nomeModalidade} />
-        <Chip rotulo={pelada.totalJogadores === 1 ? '1 jogador' : `${pelada.totalJogadores} jogadores`} />
+        <Chip rotulo={descreverJogadores(pelada.totalJogadores, pelada.totalConvidados)} />
         <Chip rotulo={pelada.totalGoleiros === 1 ? '1 goleiro' : `${pelada.totalGoleiros} goleiros`} />
         {agenda ? <Chip icone="calendario" rotulo={agenda} /> : null}
       </View>
@@ -139,7 +140,7 @@ export default function TelaPelada() {
       ) : null}
 
       <View style={styles.lista}>
-        <ItemLista titulo="Jogadores" detalhe={String(pelada.totalJogadores)} onPress={() => irPara('jogadores')} />
+        <ItemLista titulo="Jogadores" detalhe={descreverJogadoresCurto(pelada.totalJogadores, pelada.totalConvidados)} onPress={() => irPara('jogadores')} />
         <ItemLista
           titulo="Restrições"
           detalhe={totalRestricoes === 0 ? 'Nenhuma' : totalRestricoes === 1 ? '1 regra' : `${totalRestricoes} regras`}

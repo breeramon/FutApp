@@ -20,3 +20,14 @@ export function limparNome(texto: string): string {
 export function compararNomes(a: string, b: string): number {
   return a.localeCompare(b, 'pt-BR', { sensitivity: 'base' });
 }
+
+/** "19 jogadores", "1 jogador", "19 jogadores + 1 convidado", "19 jogadores + 2 convidados". */
+export function descreverJogadores(jogadores: number, convidados: number): string {
+  const base = `${jogadores} ${jogadores === 1 ? 'jogador' : 'jogadores'}`;
+  return convidados > 0 ? `${base} + ${convidados} ${convidados === 1 ? 'convidado' : 'convidados'}` : base;
+}
+
+/** Versão curta para a linha "Jogadores": "19" ou "19 + 1 convidado". */
+export function descreverJogadoresCurto(jogadores: number, convidados: number): string {
+  return convidados > 0 ? `${jogadores} + ${convidados} ${convidados === 1 ? 'convidado' : 'convidados'}` : String(jogadores);
+}

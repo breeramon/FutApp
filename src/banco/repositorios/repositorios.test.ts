@@ -53,6 +53,7 @@ describe('peladas', () => {
     const p = await obterPelada(db, id);
     assert.equal(p?.totalJogadores, 2);
     assert.equal(p?.totalGoleiros, 1);
+    assert.equal(p?.totalConvidados, 1);
   });
 });
 
