@@ -18,6 +18,7 @@ import {
   salvarApelido,
 } from './diasDeJogo.ts';
 import { adicionarJogadorNovo, listarJogadoresDaPelada, removerJogadorDaPelada } from './jogadores.ts';
+import { encerrarDiaDeJogo } from './partidas.ts';
 import { criarPelada } from './peladas.ts';
 import { criarRestricao, listarRestricoes, removerRestricao } from './restricoes.ts';
 import { atualizarTime, moverJogador, obterResultado, realizarSorteio } from './sorteios.ts';
@@ -140,6 +141,16 @@ describe('sorteio gravado', () => {
     const escalacao = await db.getAllAsync<{ total: number }>('SELECT COUNT(*) AS total FROM Escalacao');
     assert.equal(times[0].total, 4);
     assert.equal(escalacao[0].total, 20);
+  });
+
+  it('não deixa ressortear um dia encerrado', async () => {
+    const idDia = await novoDia();
+    await marcar(idDia, 20);
+    await realizarSorteio(db, idDia, geradorComSemente(1));
+    assert.equal((await obterResultado(db, idDia))?.motivoSemRessorteio, null);
+    await encerrarDiaDeJogo(db, idDia);
+    assert.match((await obterResultado(db, idDia))?.motivoSemRessorteio ?? '', /já foi encerrado/);
+    await assert.rejects(realizarSorteio(db, idDia), /já foi encerrado/);
   });
 
   it('recusa sortear com menos presentes que times', async () => {

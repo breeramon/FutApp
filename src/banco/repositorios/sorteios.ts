@@ -36,6 +36,26 @@ export interface ResultadoDoDia {
   dia: ResumoDiaDeJogo;
   times: TimeDoDia[];
   reservas: JogadorEscalado[];
+  /** Por que os times não podem mais ser sorteados de novo (null = pode ressortear). */
+  motivoSemRessorteio: string | null;
+}
+
+/**
+ * Ressortear só vale antes de o dia ter partidas e enquanto ele não foi encerrado,
+ * senão os placares e o resumo ficariam sem os times de quem jogou.
+ */
+async function motivoSemRessorteio(db: Banco, dia: ResumoDiaDeJogo): Promise<string | null> {
+  if (dia.status === 'encerrado') {
+    return 'Este dia de jogo já foi encerrado, então os times não podem mais ser sorteados de novo.';
+  }
+  const partidas = await db.getFirstAsync<{ total: number }>(
+    'SELECT COUNT(*) AS total FROM Partida WHERE idDiaDeJogo = ? AND excluidoEm IS NULL',
+    dia.idDiaDeJogo,
+  );
+  if (partidas && partidas.total > 0) {
+    return 'Este dia já tem partidas registradas, então os times não podem mais ser sorteados de novo.';
+  }
+  return null;
 }
 
 export interface DadosTime {
@@ -78,16 +98,11 @@ async function reservasDoDiaAnterior(db: Banco, dia: ResumoDiaDeJogo): Promise<s
  */
 export async function realizarSorteio(db: Banco, idDiaDeJogo: string, aleatorio?: () => number): Promise<{ avisos: string[] }> {
   const dia = await exigirDia(db, idDiaDeJogo);
+  const bloqueio = await motivoSemRessorteio(db, dia);
+  if (bloqueio) throw new ErroValidacao(bloqueio);
   const presentes = (await listarPresenca(db, idDiaDeJogo)).filter((j) => j.presente === 1);
   if (presentes.length < dia.quantidadeTimes) {
     throw new ErroValidacao(`Marque pelo menos ${dia.quantidadeTimes} presentes para sortear ${dia.quantidadeTimes} times.`);
-  }
-  const partidas = await db.getFirstAsync<{ total: number }>(
-    'SELECT COUNT(*) AS total FROM Partida WHERE idDiaDeJogo = ? AND excluidoEm IS NULL',
-    idDiaDeJogo,
-  );
-  if (partidas && partidas.total > 0) {
-    throw new ErroValidacao('Este dia já tem partidas registradas, então os times não podem mais ser sorteados de novo.');
   }
 
   const resultado = sortearTimes({
@@ -171,6 +186,7 @@ export async function obterResultado(db: Banco, idDiaDeJogo: string): Promise<Re
 
   return {
     dia,
+    motivoSemRessorteio: await motivoSemRessorteio(db, dia),
     times: times.map((t) => {
       const jogadores = ordenarPorPosicao(escalados.filter((e) => e.idTime === t.idTime).map(semTime));
       const semGoleiro = !jogadores.some((j) => j.posicao === 'GOL');

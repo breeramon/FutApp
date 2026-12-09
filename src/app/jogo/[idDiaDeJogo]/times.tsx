@@ -76,6 +76,7 @@ export default function TimesSorteados() {
               compacto
               onPress={ressortear}
               carregando={sorteando}
+              desativado={!!resultado.motivoSemRessorteio}
               style={styles.flex}
             />
             <Botao
@@ -109,6 +110,7 @@ export default function TimesSorteados() {
       />
 
       <View style={styles.conteudo}>
+        {resultado.motivoSemRessorteio ? <Aviso mensagem={resultado.motivoSemRessorteio} /> : null}
         {sinalizados.length > 0 ? <Aviso tom="alerta" mensagem={descreverSinalizacoes(sinalizados)} /> : null}
         {avisos.map((a, i) => (
           <Aviso key={`${i}-${a}`} tom="alerta" mensagem={a} />
