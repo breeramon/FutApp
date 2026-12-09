@@ -77,7 +77,7 @@ export function ListaHistorico({ idPelada }: Props) {
               key={d.idDiaDeJogo}
               titulo={mostrarPelada ? `${d.nomePelada} · ${descreverData(d.data, hoje)}` : descreverData(d.data, hoje)}
               subtitulo={`${d.nomeModalidade} · ${descreverNumeros(d)}`}
-              fim={d.status === 'encerrado' ? undefined : <Etiqueta rotulo={ROTULO_STATUS[d.status]} tom={TOM_STATUS[d.status]} />}
+              fim={<Etiqueta rotulo={ROTULO_STATUS[d.status]} tom={TOM_STATUS[d.status]} />}
               seta
               onPress={() => abrirDia(d)}
             />
