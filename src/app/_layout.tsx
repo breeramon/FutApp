@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { migrarBanco } from '@/banco/migracoes';
-import { AberturaCapa } from '@/componentes/AberturaCapa';
+import { AberturaCapa, FUNDO_ABERTURA } from '@/componentes/AberturaCapa';
 import { instalarMonitorDeErros, registrarErro } from '@/diagnostico/erros';
 import { carregarTermo } from '@/hooks/useTermo';
 import { cores } from '@/tema/tema';
@@ -22,7 +22,7 @@ export default function RootLayout() {
   // A capa aparece uma vez, ao abrir o app, por cima do banco e das telas.
   const [capa, setCapa] = useState(true);
   return (
-    <View style={{ flex: 1, backgroundColor: capa ? '#000' : cores.fundo }}>
+    <View style={{ flex: 1, backgroundColor: capa ? FUNDO_ABERTURA : cores.fundo }}>
       {/* Barra de status (hora, bateria): ícones claros sobre a capa preta, escuros sobre o app branco. */}
       <StatusBar style={capa ? 'light' : 'dark'} />
       <SQLiteProvider
