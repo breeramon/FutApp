@@ -56,7 +56,8 @@ export function Tela({ children, rodape, navegacao, rolavel = true, espacoNavega
 
 /** Distância (em pontos) que a tela percorre ao entrar de lado. */
 const DESLIZE = 28;
-const DURACAO_ENTRADA = 220;
+/** Duração da entrada da tela ao trocar de aba (ms). */
+export const DURACAO_TROCA_ABA = 300;
 
 /**
  * Nas telas das abas: ao trocar de aba pelo menu, o conteúdo entra deslizando do lado da aba escolhida
@@ -71,7 +72,7 @@ function useEntradaDaAba(ativo: boolean) {
       if (!ativo) return;
       const direcao = consumirDirecaoTroca();
       if (direcao === 0) return;
-      const curva = { duration: DURACAO_ENTRADA, easing: Easing.out(Easing.cubic) };
+      const curva = { duration: DURACAO_TROCA_ABA, easing: Easing.out(Easing.cubic) };
       // Começa deslocada e transparente (duração 0) e então desliza para o lugar.
       deslocamento.set(withSequence(withTiming(direcao * DESLIZE, { duration: 0 }), withTiming(0, curva)));
       opacidade.set(withSequence(withTiming(0, { duration: 0 }), withTiming(1, curva)));

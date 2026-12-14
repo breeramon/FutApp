@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
-import Animated, { useAnimatedReaction, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedReaction, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { cores, raio, sombra } from '@/tema/tema';
@@ -25,12 +25,12 @@ const LARGURA_ABA = 84;
 const ESPACO = 4;
 const MARGEM = 6;
 const PASSO = LARGURA_ABA + ESPACO;
-/** Mola do destaque: rápida e sem balançar demais. */
-const MOLA = { damping: 20, stiffness: 220, mass: 0.6 };
+/** Movimento do destaque: mesma duração (300 ms) e curva da entrada da tela, para os dois andarem juntos. */
+const MOVIMENTO = { duration: 300, easing: Easing.out(Easing.cubic) };
 
 /**
  * Barra flutuante em formato de pílula (Babas, Histórico, Ajustes).
- * - O destaque verde desliza até a aba tocada.
+ * - O destaque verde desliza até a aba tocada (300 ms).
  * - Segurar e arrastar a barra para os lados leva o destaque junto com o dedo; ao soltar, abre a aba
  *   em que ele parou.
  */
@@ -47,7 +47,7 @@ export function BarraNavegacao<T extends string>({ abas, ativa, onSelecionar }: 
 
   // Quando a aba muda (toque, arraste ou navegação por outro lugar), o destaque desliza até ela.
   useEffect(() => {
-    posicao.set(withSpring(indiceAtiva, MOLA));
+    posicao.set(withTiming(indiceAtiva, MOVIMENTO));
   }, [indiceAtiva, posicao]);
 
   function escolherPorIndice(indice: number) {
@@ -74,7 +74,7 @@ export function BarraNavegacao<T extends string>({ abas, ativa, onSelecionar }: 
       'worklet';
       arrastando.set(false);
       const destino = Math.round(posicao.get());
-      posicao.set(withSpring(destino, MOLA));
+      posicao.set(withTiming(destino, MOVIMENTO));
       scheduleOnRN(escolherPorIndice, destino);
     },
   });
