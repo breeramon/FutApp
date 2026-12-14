@@ -1,4 +1,8 @@
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
+import Animated, { useAnimatedReaction, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 
 import { cores, raio, sombra } from '@/tema/tema';
 
@@ -16,41 +20,125 @@ interface Props<T extends string> {
   onSelecionar: (chave: T) => void;
 }
 
-/** Barra flutuante em formato de pílula, inspirada no OpenTable (Peladas, Histórico, Ajustes). */
+// Medidas fixas da barra: cada aba tem 84 de largura, 4 de espaço entre elas e 6 de margem interna.
+const LARGURA_ABA = 84;
+const ESPACO = 4;
+const MARGEM = 6;
+const PASSO = LARGURA_ABA + ESPACO;
+/** Mola do destaque: rápida e sem balançar demais. */
+const MOLA = { damping: 20, stiffness: 220, mass: 0.6 };
+
+/**
+ * Barra flutuante em formato de pílula (Babas, Histórico, Ajustes).
+ * - O destaque verde desliza até a aba tocada.
+ * - Segurar e arrastar a barra para os lados leva o destaque junto com o dedo; ao soltar, abre a aba
+ *   em que ele parou.
+ */
 export function BarraNavegacao<T extends string>({ abas, ativa, onSelecionar }: Props<T>) {
+  const indiceAtiva = Math.max(0, abas.findIndex((a) => a.chave === ativa));
+  const ultimo = abas.length - 1;
+
+  // Posição do destaque, em "abas" (0, 1, 2... e valores no meio enquanto arrasta).
+  const posicao = useSharedValue(indiceAtiva);
+  const inicioArraste = useSharedValue(indiceAtiva);
+  const arrastando = useSharedValue(false);
+  // Aba sob o destaque durante o arraste, para pintar o ícone e o texto dela de verde.
+  const [abaSobDedo, setAbaSobDedo] = useState<number | null>(null);
+
+  // Quando a aba muda (toque, arraste ou navegação por outro lugar), o destaque desliza até ela.
+  useEffect(() => {
+    posicao.set(withSpring(indiceAtiva, MOLA));
+  }, [indiceAtiva, posicao]);
+
+  function escolherPorIndice(indice: number) {
+    setAbaSobDedo(null);
+    const aba = abas[indice];
+    if (aba && aba.chave !== ativa) onSelecionar(aba.chave);
+  }
+
+  const arrastar = usePanGesture({
+    // Só vira arraste depois de mover 8 pontos na horizontal; um toque normal continua indo para o botão.
+    activeOffsetX: [-8, 8],
+    failOffsetY: [-20, 20],
+    onActivate: () => {
+      'worklet';
+      arrastando.set(true);
+      inicioArraste.set(posicao.get());
+    },
+    onUpdate: (e) => {
+      'worklet';
+      const valor = inicioArraste.get() + e.translationX / PASSO;
+      posicao.set(Math.min(ultimo, Math.max(0, valor)));
+    },
+    onDeactivate: () => {
+      'worklet';
+      arrastando.set(false);
+      const destino = Math.round(posicao.get());
+      posicao.set(withSpring(destino, MOLA));
+      scheduleOnRN(escolherPorIndice, destino);
+    },
+  });
+
+  // Só durante o arraste: avisa qual aba está sob o destaque (e só quando muda, para não redesenhar à toa).
+  useAnimatedReaction(
+    () => (arrastando.get() ? Math.round(posicao.get()) : -1),
+    (atual, anterior) => {
+      if (atual >= 0 && atual !== anterior) scheduleOnRN(setAbaSobDedo, atual);
+    },
+  );
+
+  const estiloDestaque = useAnimatedStyle(() => ({
+    transform: [{ translateX: posicao.get() * PASSO }],
+  }));
+
+  const destacada = abaSobDedo ?? indiceAtiva;
+
   return (
-    <View style={styles.barra} accessibilityRole="tablist">
-      {abas.map((aba) => {
-        const selecionada = aba.chave === ativa;
-        const cor = selecionada ? cores.primaria : cores.textoMedio;
-        return (
-          <Pressable
-            key={aba.chave}
-            onPress={() => onSelecionar(aba.chave)}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: selecionada }}
-            accessibilityLabel={aba.rotulo}
-            style={[styles.aba, selecionada && styles.abaAtiva]}
-          >
-            <Icone nome={aba.icone} tamanho={20} cor={cor} />
-            <Text style={[styles.rotulo, { color: cor, fontWeight: selecionada ? '600' : '500' }]}>{aba.rotulo}</Text>
-          </Pressable>
-        );
-      })}
-    </View>
+    <GestureDetector gesture={arrastar}>
+      <View style={styles.barra} accessibilityRole="tablist">
+        <Animated.View pointerEvents="none" style={[styles.destaque, estiloDestaque]} />
+        {abas.map((aba, i) => {
+          const selecionada = i === destacada;
+          const cor = selecionada ? cores.primaria : cores.textoMedio;
+          return (
+            <Pressable
+              key={aba.chave}
+              onPress={() => onSelecionar(aba.chave)}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: aba.chave === ativa }}
+              accessibilityLabel={aba.rotulo}
+              accessibilityHint="Arraste a barra para os lados para trocar de tela."
+              style={styles.aba}
+            >
+              <Icone nome={aba.icone} tamanho={20} cor={cor} />
+              <Text style={[styles.rotulo, { color: cor, fontWeight: selecionada ? '600' : '500' }]}>{aba.rotulo}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </GestureDetector>
   );
 }
 
 const styles = StyleSheet.create({
   barra: {
     flexDirection: 'row',
-    gap: 4,
-    padding: 6,
+    gap: ESPACO,
+    padding: MARGEM,
     backgroundColor: cores.fundo,
     borderRadius: raio.pilula,
     ...sombra.flutuante,
   },
-  aba: { width: 84, paddingVertical: 8, borderRadius: raio.pilula, alignItems: 'center', gap: 2 },
-  abaAtiva: { backgroundColor: cores.primariaSuave },
+  // A pílula verde clara fica atrás das abas e é ela que desliza.
+  destaque: {
+    position: 'absolute',
+    top: MARGEM,
+    bottom: MARGEM,
+    left: MARGEM,
+    width: LARGURA_ABA,
+    borderRadius: raio.pilula,
+    backgroundColor: cores.primariaSuave,
+  },
+  aba: { width: LARGURA_ABA, paddingVertical: 8, borderRadius: raio.pilula, alignItems: 'center', gap: 2 },
   rotulo: { fontSize: 11 },
 });

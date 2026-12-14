@@ -2,7 +2,7 @@ import { Stack } from 'expo-router';
 import { SQLiteProvider } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { migrarBanco } from '@/banco/migracoes';
 import { AberturaCapa, FUNDO_ABERTURA } from '@/componentes/AberturaCapa';
@@ -22,7 +22,8 @@ export default function RootLayout() {
   // A capa aparece uma vez, ao abrir o app, por cima do banco e das telas.
   const [capa, setCapa] = useState(true);
   return (
-    <View style={{ flex: 1, backgroundColor: capa ? FUNDO_ABERTURA : cores.fundo }}>
+    // GestureHandlerRootView: necessário para os gestos de arrastar (ex.: arrastar a barra das abas).
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: capa ? FUNDO_ABERTURA : cores.fundo }}>
       {/* Barra de status (hora, bateria): ícones claros sobre a capa preta, escuros sobre o app branco. */}
       <StatusBar style={capa ? 'light' : 'dark'} />
       <SQLiteProvider
@@ -47,6 +48,6 @@ export default function RootLayout() {
         />
       </SQLiteProvider>
       {capa ? <AberturaCapa onFim={() => setCapa(false)} /> : null}
-    </View>
+    </GestureHandlerRootView>
   );
 }

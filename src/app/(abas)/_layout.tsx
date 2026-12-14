@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BarraNavegacao, type AbaNavegacao } from '@/componentes';
+import { definirDirecaoTroca } from '@/componentes/transicaoAbas';
 import { espaco } from '@/tema/tema';
 import { useTermo } from '@/hooks/useTermo';
 
@@ -24,8 +25,11 @@ function BarraAbas({ state, navigateToTab }: PropsBarra) {
   const ativa = state.routes[state.index]?.name ?? 'index';
   // A navegação identifica cada aba por uma chave interna; aqui achamos a chave pelo nome do arquivo.
   const selecionar = (nome: string) => {
-    const rota = state.routes.find((r) => r.name === nome);
-    if (rota) navigateToTab(rota.key);
+    const destino = state.routes.findIndex((r) => r.name === nome);
+    if (destino < 0 || destino === state.index) return;
+    // Conta para a tela que vai entrar de que lado ela vem (direita se a aba fica à direita).
+    definirDirecaoTroca(destino > state.index ? 1 : -1);
+    navigateToTab(state.routes[destino].key);
   };
   return (
     <View pointerEvents="box-none" style={[styles.flutuante, { bottom: insets.bottom + espaco.lg }]}>
