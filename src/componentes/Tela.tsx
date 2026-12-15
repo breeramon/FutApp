@@ -1,13 +1,10 @@
-import { useFocusEffect } from 'expo-router';
-import { useCallback, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { cores, espaco, sombra, texto } from '@/tema/tema';
 
 import { BotaoIcone } from './BotaoIcone';
-import { consumirDirecaoTroca } from './transicaoAbas';
 
 interface TelaProps {
   children: ReactNode;
@@ -28,13 +25,10 @@ interface TelaProps {
 export function Tela({ children, rodape, navegacao, rolavel = true, espacoNavegacao }: TelaProps) {
   const insets = useSafeAreaInsets();
   const espacoFinal = (rodape || navegacao || espacoNavegacao ? 120 : espaco.xxxl) + insets.bottom;
-  const entrada = useEntradaDaAba(!!espacoNavegacao);
   const conteudo = (
-    <Animated.View
-      style={[{ paddingTop: insets.top + espaco.sm, paddingHorizontal: espaco.xl, paddingBottom: espacoFinal }, entrada]}
-    >
+    <View style={{ paddingTop: insets.top + espaco.sm, paddingHorizontal: espaco.xl, paddingBottom: espacoFinal }}>
       {children}
-    </Animated.View>
+    </View>
   );
 
   return (
@@ -52,37 +46,6 @@ export function Tela({ children, rodape, navegacao, rolavel = true, espacoNavega
       {navegacao ? <View style={[styles.navegacao, { bottom: insets.bottom + espaco.lg }]}>{navegacao}</View> : null}
     </KeyboardAvoidingView>
   );
-}
-
-/** Distância (em pontos) que a tela percorre ao entrar de lado. */
-const DESLIZE = 28;
-/** Duração da entrada da tela ao trocar de aba (ms). */
-export const DURACAO_TROCA_ABA = 300;
-
-/**
- * Nas telas das abas: ao trocar de aba pelo menu, o conteúdo entra deslizando do lado da aba escolhida
- * (da direita se ela fica à direita) e aparecendo aos poucos. Nas outras telas não faz nada.
- */
-function useEntradaDaAba(ativo: boolean) {
-  const deslocamento = useSharedValue(0);
-  const opacidade = useSharedValue(1);
-
-  useFocusEffect(
-    useCallback(() => {
-      if (!ativo) return;
-      const direcao = consumirDirecaoTroca();
-      if (direcao === 0) return;
-      const curva = { duration: DURACAO_TROCA_ABA, easing: Easing.out(Easing.cubic) };
-      // Começa deslocada e transparente (duração 0) e então desliza para o lugar.
-      deslocamento.set(withSequence(withTiming(direcao * DESLIZE, { duration: 0 }), withTiming(0, curva)));
-      opacidade.set(withSequence(withTiming(0, { duration: 0 }), withTiming(1, curva)));
-    }, [ativo, deslocamento, opacidade]),
-  );
-
-  return useAnimatedStyle(() => ({
-    opacity: opacidade.get(),
-    transform: [{ translateX: deslocamento.get() }],
-  }));
 }
 
 interface CabecalhoProps {

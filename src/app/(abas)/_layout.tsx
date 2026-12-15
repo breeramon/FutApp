@@ -1,10 +1,9 @@
 import { Tabs } from 'expo-router';
 import type { ComponentProps } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Easing, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BarraNavegacao, type AbaNavegacao } from '@/componentes';
-import { definirDirecaoTroca } from '@/componentes/transicaoAbas';
 import { espaco } from '@/tema/tema';
 import { useTermo } from '@/hooks/useTermo';
 
@@ -27,8 +26,6 @@ function BarraAbas({ state, navigateToTab }: PropsBarra) {
   const selecionar = (nome: string) => {
     const destino = state.routes.findIndex((r) => r.name === nome);
     if (destino < 0 || destino === state.index) return;
-    // Conta para a tela que vai entrar de que lado ela vem (direita se a aba fica à direita).
-    definirDirecaoTroca(destino > state.index ? 1 : -1);
     navigateToTab(state.routes[destino].key);
   };
   return (
@@ -39,13 +36,25 @@ function BarraAbas({ state, navigateToTab }: PropsBarra) {
 }
 
 /**
+ * Troca de abas animada pelo próprio navegador ("shift"): a tela que sai e a que entra deslizam juntas
+ * para o lado da aba escolhida enquanto esmaecem. Como é o navegador que anima as duas, nenhuma tela
+ * aparece "pronta" antes da hora (o que causava a piscada da versão anterior).
+ * 300 ms, a mesma duração e curva da pílula do menu.
+ */
+const OPCOES_ABAS = {
+  headerShown: false,
+  animation: 'shift',
+  transitionSpec: { animation: 'timing', config: { duration: 300, easing: Easing.out(Easing.cubic) } },
+} as const;
+
+/**
  * O grupo "(abas)" fica entre parênteses para não aparecer no endereço das telas:
  * a tela inicial continua sendo "/", e não "/abas".
  */
 export default function LayoutAbas() {
   const t = useTermo();
   return (
-    <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <BarraAbas {...props} />}>
+    <Tabs screenOptions={OPCOES_ABAS} tabBar={(props) => <BarraAbas {...props} />}>
       <Tabs.Screen name="index" options={{ title: t.Nomes }} />
       <Tabs.Screen name="historico" options={{ title: 'Histórico' }} />
       <Tabs.Screen name="ajustes" options={{ title: 'Ajustes' }} />
